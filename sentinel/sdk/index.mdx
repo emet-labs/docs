@@ -9,19 +9,19 @@ The wire is OTLP/HTTP with protobuf bodies. A Probe sends ended spans to `POST /
 
 ## Install status
 
-No SDK is on a public package registry. Six SDKs have a public source mirror. Build from the mirror. The Rust SDK has no public mirror yet. Build it from the Sentinel repository.
+No SDK is on a public package registry. Each SDK has a public source mirror under the MPL-2.0 licence, so you can read every line that runs in your process. Build from the mirror.
 
 | SDK | Package name | Version | Runtime | Source |
 | --- | --- | --- | --- | --- |
-| [TypeScript](/sentinel/sdk/typescript) | `@sentinel/probe-sdk` | 0.1.0 | Node.js 24.12 or later | `emet-labs/sentinel-probe-ts` |
-| [Go](/sentinel/sdk/go) | `github.com/emet-labs/sentinel-probe-go` | no tag | Go 1.25 or later | `emet-labs/sentinel-probe-go` |
-| [Python](/sentinel/sdk/python) | `sentinel-probe-sdk` | 0.1.0 | Python 3.9 or later | `emet-labs/sentinel-probe-python` |
-| [JVM](/sentinel/sdk/jvm) | `dev.emet.sentinel:sentinel-probe-sdk-jvm` | 0.1.0 | JDK 21 or later | `emet-labs/sentinel-probe-jvm` |
-| [.NET](/sentinel/sdk/dotnet) | `Sentinel.Probe.Sdk` | 0.1.0 | .NET 10 | `emet-labs/sentinel-probe-dotnet` |
-| [Elixir](/sentinel/sdk/elixir) | `:sentinel_probe_sdk` | 0.1.0 | Elixir 1.16 or later, Erlang/OTP 28 | `emet-labs/sentinel-probe-elixir` |
-| [Rust](/sentinel/sdk/rust) | `sentinel-probe-sdk` | 0.1.0-rc.3 | Rust 1.96 or later | `sdk/rust` in the Sentinel repository |
+| [TypeScript](/sentinel/sdk/typescript) | `@sentinel/probe-sdk` | 0.2.0 | Node.js 24.12 or later | `emet-labs/sentinel-probe-ts` |
+| [Go](/sentinel/sdk/go) | `github.com/emet-labs/sentinel-probe-go` | 0.2.0 | Go 1.25 or later | `emet-labs/sentinel-probe-go` |
+| [Python](/sentinel/sdk/python) | `sentinel-probe-sdk` | 0.2.0 | Python 3.9 or later | `emet-labs/sentinel-probe-python` |
+| [JVM](/sentinel/sdk/jvm) | `dev.emet.sentinel:sentinel-probe-sdk-jvm` | 0.2.0 | JDK 21 or later | `emet-labs/sentinel-probe-jvm` |
+| [.NET](/sentinel/sdk/dotnet) | `Sentinel.Probe.Sdk` | 0.2.0 | .NET 10 | `emet-labs/sentinel-probe-dotnet` |
+| [Elixir](/sentinel/sdk/elixir) | `:sentinel_probe_sdk` | 0.2.0 | Elixir 1.16 or later, Erlang/OTP 28 | `emet-labs/sentinel-probe-elixir` |
+| [Rust](/sentinel/sdk/rust) | `sentinel-probe-sdk` | 0.2.0 | Rust 1.96 or later | `emet-labs/sentinel-probe-rust` |
 
-The package names come from each SDK's manifest. The source mirrors are on GitHub under the `emet-labs` organization. The mirrors carry the generated protobuf types, so a bare clone builds. The published mirrors carry the MPL-2.0 licence. The Sentinel server is closed source.
+The package names come from each SDK's manifest. The source mirrors are on GitHub under the `emet-labs` organization. The mirrors carry the generated protobuf types, so a bare clone builds. The Sentinel server is closed source.
 
 Sentinel's release process can build candidate packages for private Cloudsmith repositories. These repositories need an entitlement token. They are not a public registry.
 
@@ -35,7 +35,7 @@ Every Event also carries a slot. A slot is a Sequence Epoch and a sequence numbe
 
 The first Sequence Epoch is the clock time in Unix milliseconds. On a restart, the epoch must be strictly greater than the last one. If your clock can step backward, store the last epoch. Pass it to the allocator as the previous epoch. Without it, Sentinel refuses a regressed epoch with HTTP 409.
 
-When a heartbeat finds nothing in flight, the epoch closes. The next Event opens a new epoch. A Verdict whose Events cross an epoch change of one source is `Inconclusive`. Only the epoch that was current when Sentinel published the Filter can settle `Authoritative`.
+When a heartbeat finds nothing in flight, the epoch closes. The next Event opens a new epoch that names the closed one as its predecessor. Sentinel reads the two as one chain, so a Verdict can span them and can settle `Authoritative`. The chain breaks when a new epoch names no predecessor. For restarts, see [Keep Verdicts through a restart](/sentinel/connect-a-probe#keep-verdicts-through-a-restart).
 
 ### It sends a completeness heartbeat
 
@@ -116,5 +116,5 @@ Sentinel assigns the Source Tier, the application id, the source id, and the cap
 - A Probe sends no blocking decisions today. The enforcement gate exists in most SDKs. The Rust SDK has none. Periphery does not serve the decision route.
 - A span that the host sampler drops never reaches the SDK. Keep the sampler always on. A dropped span can hide an attempt from the `attempted` counter.
 - A Filter-dropped slot holds `complete_through` back. Declaring filtered ranges on the wire is not built yet.
-- No SDK authenticates itself to Sentinel. The handle names a source only.
+- An SDK can present an [API token](/sentinel/api-tokens). The token is not tied to a source handle.
 - Sentinel refuses OTLP/JSON and OTLP/gRPC. Only protobuf bodies work.

@@ -18,10 +18,8 @@ For the rules that all SDKs share, see [Probe SDKs](/sentinel/sdk/index).
 The mirror carries the generated protobuf types. The module works from a bare clone.
 
 ```sh
-go get github.com/emet-labs/sentinel-probe-go
+go get github.com/emet-labs/sentinel-probe-go@v0.2.0
 ```
-
-The module has no version tag. Go resolves it to a pseudo-version of the latest commit.
 
 <Note>
 In the Sentinel repository, the module path is `github.com/emet-labs/sentinel/sdk/go`. The generated code in that tree is not committed. Use the public mirror for your own service.
@@ -96,6 +94,18 @@ These are the main fields of `emission.Options`.
 
 Pass `PreviousEpoch` in `emission.SequenceOptions` to guarantee a greater epoch after a restart.
 
+## Authenticate
+
+If Sentinel requires [API tokens](/sentinel/api-tokens), give the Probe its token. Read it from a secret store or an environment variable.
+
+Set `BearerToken` on both `emission.Options` and `otlp.HeartbeatConfig`.
+
+```go
+token := os.Getenv("SENTINEL_TOKEN")
+options.BearerToken = token
+heartbeatConfig.BearerToken = token
+```
+
 ## Span-to-Event mapping
 
 - The span name becomes the Event kind. A span becomes an Event when it ends.
@@ -139,4 +149,3 @@ The default host is loopback. `receiver.LogsURLFor("shop-payment")` returns the 
 - A Filter-dropped slot holds `complete_through` back.
 - `attempted` is not kept across a crash.
 - Keep the OpenTelemetry sampler always on.
-- The module has no version tag. Pin a commit.

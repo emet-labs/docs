@@ -8,7 +8,7 @@ For the rules that all SDKs share, see [Probe SDKs](/sentinel/sdk/index).
 | Item | Value |
 | --- | --- |
 | Package name | `sentinel-probe-sdk` |
-| Version | 0.1.0 |
+| Version | 0.2.0 |
 | Runtime | Python 3.9 or later |
 | Built on | OpenTelemetry Python SDK, `httpx`, `protobuf` |
 | Import name | `sentinel_probe_sdk` |
@@ -19,7 +19,7 @@ For the rules that all SDKs share, see [Probe SDKs](/sentinel/sdk/index).
 The package is not on PyPI. Install it from the public mirror. The mirror carries the generated protobuf modules.
 
 ```sh
-git clone https://github.com/emet-labs/sentinel-probe-python.git
+git clone --branch v0.2.0 https://github.com/emet-labs/sentinel-probe-python.git
 cd sentinel-probe-python
 python3 -m venv .venv
 .venv/bin/python -m pip install --editable .
@@ -101,6 +101,7 @@ If you use your own OpenTelemetry spans, build the contract attributes with `con
 | `provider_options` | Span processors, samplers, or a resource to add to the provider. | none |
 | `endpoint` | The periphery base URL. When empty, the tracer does not export. | empty |
 | `source_handle` | The `x-sentinel-source-handle` value. Required when `endpoint` is set. | empty |
+| `bearer_token` | The [API token](/sentinel/api-tokens) of this Probe. Requires `endpoint`. | none |
 | `http_client` | An `httpx.Client`. You keep ownership of it. | SDK client |
 | `sequence` | The `SequenceAllocator`. Requires `endpoint`. | none |
 | `export` | An `ExportOptions` object. | see below |
@@ -123,6 +124,19 @@ If you use your own OpenTelemetry spans, build the contract attributes with `con
 | `flush_timeout_seconds` | How long `shutdown` waits for the queue. | 10 |
 
 `SequenceAllocator` takes `epoch` and `previous_epoch`. `CompletenessHeartbeat` takes `interval_ms` (0, or 1000 to 59999, default 15000), `now_unix_ns`, and `on_error`.
+
+## Authenticate
+
+If Sentinel requires [API tokens](/sentinel/api-tokens), give the Probe its token. Read it from a secret store or an environment variable.
+
+```python
+Options(
+    endpoint="https://sentinel.example.com",
+    source_handle="shop-payment",
+    bearer_token=os.environ["SENTINEL_TOKEN"],
+    sequence=sequence,
+)
+```
 
 ## Span-to-Event mapping
 

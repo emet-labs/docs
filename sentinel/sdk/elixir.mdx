@@ -8,7 +8,7 @@ For the rules that all SDKs share, see [Probe SDKs](/sentinel/sdk/index).
 | Item | Value |
 | --- | --- |
 | Package name | `:sentinel_probe_sdk` |
-| Version | 0.1.0 |
+| Version | 0.2.0 |
 | Runtime | Elixir 1.16 or later, Erlang/OTP 28 |
 | Built on | OpenTelemetry Erlang SDK, `finch`, `protobuf` |
 | Source | `emet-labs/sentinel-probe-elixir` on GitHub |
@@ -21,7 +21,8 @@ The package is not on Hex. Use the public mirror as a Git dependency. The mirror
 def deps do
   [
     {:sentinel_probe_sdk,
-     git: "https://github.com/emet-labs/sentinel-probe-elixir.git"}
+     git: "https://github.com/emet-labs/sentinel-probe-elixir.git",
+     tag: "v0.2.0"}
   ]
 end
 ```
@@ -80,7 +81,7 @@ The processor configuration is a map. A host field can be a value or a zero-argu
 | `:claimed_sensitivity`, `:claimed_capabilities` | The claims of each Event. |
 | `:allocator` | The `Sequence` process. The processor stamps the slot when the span starts. |
 | `:acknowledged_epoch` | `nil`, an integer, or a function. Without it, the held Filter epoch is used. |
-| `:otlp` | `%{endpoint: origin, source_handle: handle}`. |
+| `:otlp` | `%{endpoint: origin, source_handle: handle}`, with an optional `bearer_token`. |
 | `:resource_attributes` | A list of `{key, value}` OTLP resource attributes. |
 | `:filter_store` | A Filter store. An Event that no Specification selects is not exported. The SDK sends the projected attributes only. |
 | `:allow_unattributed_remote_parent` | Export a span with a non-Probe remote parent as a causal root. |
@@ -108,6 +109,20 @@ Other servers take these options:
 - `Heartbeat.start_link/1` takes `:interval_ms` (0, or 1000 to 59999, default 15000), `:now`, `:schedule`, and `:send`. An absent Filter is acknowledged as epoch 0. Call `declare_idle/1` and `declare_active/1` to set the activity.
 - `Sequence.start_link/1` takes `:epoch`, `:previous_epoch`, and `:now`.
 - `Receiver.start_link/1` takes `:ip` (default `{127, 0, 0, 1}`), `:port` (default 0, a free port), and `:persist_path`. For a container, use `ip: {0, 0, 0, 0}` and a fixed port.
+
+## Authenticate
+
+If Sentinel requires [API tokens](/sentinel/api-tokens), give the Probe its token. Read it from a secret store or an environment variable.
+
+Add `bearer_token` to the `:otlp` map of both the processor configuration and the heartbeat.
+
+```elixir
+otlp = %{
+  endpoint: sentinel_url,
+  source_handle: handle,
+  bearer_token: System.fetch_env!("SENTINEL_TOKEN")
+}
+```
 
 ## Span-to-Event mapping
 

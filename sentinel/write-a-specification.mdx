@@ -84,17 +84,9 @@ Sentinel replays the Candidate over recorded Traces before anyone reviews it. Th
 | `happy` | A recorded happy-path capture from the SagaShop test shop. It is compiled into the binary. |
 | `production-change` | The legitimate Trace of the production-change demo, compiled into the binary. |
 | `sagashop-platform` | Events of the SagaShop platform, compiled into the binary. They include legitimate and adversarial Traces. |
-| `retained` | The Traces that your own deployment retained. **Not released.** |
+| `retained` | The Traces that your own deployment retained. |
 
-<Warning>
-The `retained` corpus is not released. Pull request 721 in the Sentinel repository adds it. The pull request was open and unmerged when this page was written. A build without it answers `unknown_corpus`.
-</Warning>
-
-Until `retained` ships, you can replay only the three recorded corpora. A Candidate for your own applications must therefore use sources that these corpora carry. This limit is a known gap.
-
-#### How `retained` works
-
-When `retained` is available, these rules apply:
+Use `retained` for a Specification on your own applications. These rules apply:
 
 - Sentinel reads only monitored-Tenant Events. It never reads Corpus-class Events.
 - Sentinel replays only closed Traces. A Partial Trace is missing evidence and is refused by name.
@@ -112,7 +104,7 @@ The response and `GET /v1/candidates/{specification_id}/{specification_version}`
 
 A near-miss selector is often a typo. Fix it and propose again.
 
-If a Candidate needs evidence that no corpus holds yet, use the warm step. Send `POST /v1/candidates/{specification_id}/{specification_version}/warm` with an `observed_at` body. Sentinel publishes a Filter so that your Probes start to send the missing Events. Periphery refuses a warm request in two cases. Replay already covers the evidence (`does_not_require_new_evidence`). Or a selector is a near miss (`selector_near_miss`).
+If a Candidate needs evidence that no corpus holds yet, use the warm step. Send `POST /v1/candidates/{specification_id}/{specification_version}/warm` with the body `{}`. Sentinel publishes a Filter so that your Probes start to send the missing Events. Periphery refuses a warm request in two cases. Replay already covers the evidence (`does_not_require_new_evidence`). Or a selector is a near miss (`selector_near_miss`).
 
 ## Review and promote
 
@@ -123,13 +115,13 @@ Send `POST /v1/candidates/{specification_id}/{specification_version}/review`.
 ```json
 {
   "decision": "promote",
-  "note": "Reviewed against the shipping runbook.",
-  "observed_at": { "sentinel_clock_id": "sentinel", "nanoseconds": 1700000000000000000 }
+  "note": "Reviewed against the shipping runbook."
 }
 ```
 
 - `decision` is `promote` or `reject`.
 - `note` must not be blank.
+- Do not send `observed_at`. Sentinel assigns the time of the review.
 - A review is final. A second review answers 409 `already_reviewed`.
 - Promotion answers 409 `promotion_blocked` while blockers remain.
 - Promotion answers 409 `missing_completeness` until each required source has declared completeness.
@@ -147,7 +139,7 @@ After Promotion, the Specification is Warming.
 
 The evaluation mode stays Shadow. Active does not mean that Sentinel blocks.
 
-A Verdict stays `Provisional` until the activation barrier clears for its Sequence Epoch. If a source opened a new epoch after the Filter was published, send `POST /v1/filters/rearm-activation`. This route republishes the Filter at the next epoch and restamps the barrier. It answers 409 until every required source has acknowledged the current Filter epoch. After a restamp, each required source must send one more heartbeat before its Verdicts turn `Authoritative`.
+A Verdict stays `Provisional` until the activation barrier clears for its Sequence Epoch. The barrier carries over to a new epoch that names the closed one as its predecessor. If a source opened an epoch with no predecessor, for example after a crash, send `POST /v1/filters/rearm-activation`. This route republishes the Filter at the next epoch and restamps the barrier. It answers 409 until every required source has acknowledged the current Filter epoch. After a restamp, each required source must send one more heartbeat before its Verdicts turn `Authoritative`.
 
 ## Related pages
 

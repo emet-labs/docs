@@ -5,9 +5,9 @@ description: "Set up a local Sentinel with Postgres, apply the migrations, regis
 
 This guide shows how to run Sentinel with a database that keeps its data between runs. You build Sentinel from the repository and run it on your machine.
 
-<Warning>
-The control plane has no authentication. It binds to loopback by default. Do not expose it on a public interface. Bearer-token authentication and per-source credentials are not built yet.
-</Warning>
+<Note>
+This guide runs Sentinel on loopback. To let other hosts reach it, turn on [API tokens](/sentinel/api-tokens) or [sign-in](/sentinel/sign-in) first. For a containerized setup, see [Run with Docker Compose](/sentinel/run-with-compose).
+</Note>
 
 ## Prerequisites
 
@@ -110,7 +110,7 @@ A ready periphery answers 200 with `"status": "ready"`. Read the `reconstruction
 
 ## Configure the control plane
 
-You configure periphery with environment variables and two flags.
+You configure periphery with environment variables and one flag.
 
 | Setting | Meaning | Default |
 | --- | --- | --- |
@@ -118,8 +118,9 @@ You configure periphery with environment variables and two flags.
 | `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD` | Postgres connection, read when the store is `postgres`. | none |
 | `--database-url URL` | Postgres connection URL. Pass it after `just periphery`. | none |
 | `SENTINEL_LISTEN` | The listen address. | `127.0.0.1:8080` |
-| `--allow-non-loopback` | Allows a non-loopback listen address. A registry file is then required. | off |
 | `SENTINEL_SOURCE_REGISTRY_FILE` | The path of the source registry. Read once at startup. | the built-in demo registry, on loopback only |
+| `SENTINEL_API_TOKENS_FILE` | The path of the [API token file](/sentinel/api-tokens). | unset |
+| `SENTINEL_PUBLIC_URL` and `SENTINEL_OIDC_*` | [Sign-in](/sentinel/sign-in) through your identity provider. | unset |
 | `SENTINEL_PROBE_LOG_URL` | Where periphery sends Event Filters and Verdicts as OTLP logs. The form is `http://host:port/v1/logs`. The port is required. | unset: nothing is sent |
 | `SENTINEL_LIVENESS_ACTIVE_MAX_SILENCE_MS` | The Liveness Floor for an active source, in milliseconds. | 60 seconds |
 | `SENTINEL_LIVENESS_IDLE_MAX_SILENCE_MS` | The Liveness Floor for an idle source. It must not be below the active floor. | 15 minutes |
@@ -128,7 +129,7 @@ You configure periphery with environment variables and two flags.
 
 `SENTINEL_OBSERVATION_NANOS` pins the Observation Time for hermetic tests. Do not set it in a real run.
 
-A non-loopback listen address does not add authentication.
+A non-loopback listen address needs API tokens or sign-in, and a source registry file. Otherwise periphery refuses to start.
 
 ## Start the dashboard
 
@@ -154,7 +155,7 @@ devbox services stop postgresql
 
 ## Other install paths
 
-Linux builds with Nix and Docker Compose exist. They install the same periphery, migration tool, and dashboard.
+Linux builds with Nix and [Docker Compose](/sentinel/run-with-compose) exist. They install the same periphery, migration tool, and dashboard.
 
 ```sh
 nix build .#sentinel
@@ -168,8 +169,9 @@ The repository also holds a NixOS module and a reference Compose stack. These ar
 
 | Symptom | Cause and fix |
 | --- | --- |
-| Periphery exits with status 78. | The database schema does not match the build. Run `just migrate`. |
+| Periphery exits with status 78. | Read the message. The database schema does not match the build, so run `just migrate`. Or a setting for tokens or sign-in is incomplete. |
+| Periphery logs `lost the Postgres store` and exits. | The database connection closed. Sentinel does not reconnect. Let your supervisor restart it. |
 | A request answers 503 `reconstructing`. | Periphery is still replaying evidence. Retry after a second. |
 | Events answer 403 `unknown_source_handle`. | The handle is not in the registry. Add it and restart periphery. |
 | Startup fails on the registry file. | Read the single stderr line. It names the file, the key, and the line. |
-| Periphery refuses to bind. | The address is not loopback. Pass `--allow-non-loopback` and set a registry file. |
+| Periphery refuses to bind. | The address is not loopback. Configure API tokens or sign-in, and set a registry file. |

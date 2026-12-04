@@ -35,6 +35,14 @@
             ]
           },
           {
+            "group": "Secure and deploy",
+            "pages": [
+              "sentinel/run-with-compose",
+              "sentinel/api-tokens",
+              "sentinel/sign-in"
+            ]
+          },
+          {
             "group": "Connect your system",
             "pages": [
               "sentinel/connect-a-probe",

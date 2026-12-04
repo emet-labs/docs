@@ -1,0 +1,80 @@
+---
+title: "Set up sign-in"
+description: "Let people sign in to Sentinel through your OpenID Connect provider and give them roles."
+---
+
+This guide shows how people sign in to the Sentinel dashboard through your OpenID Connect (OIDC) provider. Probes and scripts keep using [API tokens](/sentinel/api-tokens).
+
+<Warning>
+Signing in gives a person no rights by itself. With no role assignments and no admin group, Sentinel refuses every action of a signed-in person.
+</Warning>
+
+## Register Sentinel with your provider
+
+Create a confidential web application that uses the authorization code flow.
+
+| Setting | Value |
+| --- | --- |
+| Sign-in redirect URI | `https://<your Sentinel>/auth/callback` |
+| Sign-out redirect URI | `https://<your Sentinel>/` |
+| Client authentication | Client secret, `client_secret_basic` or `client_secret_post` |
+| PKCE | Sentinel always sends an `S256` challenge. |
+| ID token signature | `RS*`, `PS*`, `ES256`, `ES384`, or `EdDSA`. Sentinel refuses `HS*`. |
+
+Sentinel reads groups from the ID token only. Configure the provider to put them there as an array of strings. Send only the groups that concern Sentinel. If the provider leaves the list out because it is too long, Sentinel refuses the sign-in.
+
+## Configure Sentinel
+
+| Variable | Meaning |
+| --- | --- |
+| `SENTINEL_PUBLIC_URL` | The origin where people reach Sentinel, with no path. `http` is accepted for loopback only. |
+| `SENTINEL_OIDC_ISSUER` | The issuer, exactly as the discovery document of the provider states it. |
+| `SENTINEL_OIDC_CLIENT_ID` | The client id. |
+| `SENTINEL_OIDC_CLIENT_SECRET_FILE` | A file that holds the client secret. |
+| `SENTINEL_OIDC_GROUPS_CLAIM` | The ID token claim that lists groups. The default is `groups`. |
+| `SENTINEL_OIDC_SCOPES` | Space-separated scopes. The default is `openid profile email`. |
+| `SENTINEL_SESSION_LIFETIME_MINUTES` | The length of a session, from 1 to 1440. The default is 480. |
+
+Set the first four together. With a partial set, periphery exits with status 78.
+
+Periphery serves plain HTTP. Put a TLS proxy in front of it, and set `SENTINEL_PUBLIC_URL` to the address of the proxy. For a provider that a private certificate authority certifies, set `SSL_CERT_FILE`.
+
+## Give people roles
+
+People get roles from their groups. Write a role assignments file:
+
+```json
+{
+  "assignments": [
+    { "group": "sentinel-investigators", "role": "investigator" },
+    { "group": "sentinel-promoters", "role": "promoter" },
+    { "group": "sentinel-admins", "role": "tenant_admin" }
+  ]
+}
+```
+
+| Variable | Meaning |
+| --- | --- |
+| `SENTINEL_ROLE_ASSIGNMENTS_FILE` | The path of that file. |
+| `SENTINEL_ADMIN_GROUP` | Optional. A group that always holds `tenant_admin`. Leave it unset rather than empty. |
+
+The [roles table](/sentinel/api-tokens#give-each-client-its-roles) states what each role allows. A group name must match the claim exactly, including case. Periphery reads the file once. Restart it to apply a change.
+
+The claim must sit at the top level of the ID token. Periphery does not read a nested claim such as `realm_access.roles` from Keycloak. Add a mapper at the provider.
+
+## Sessions
+
+The browser holds an `HttpOnly` cookie with a random value. Sentinel stores no access token and no refresh token. A change to the groups of a person applies at their next sign-in. With the in-memory store, a restart signs everyone out.
+
+## When a sign-in fails
+
+The dashboard shows a short reason. The server log holds the detail as `sign-in refused (<kind>)`.
+
+| Kind | Check |
+| --- | --- |
+| `provider_unavailable` | The issuer URL, network access to it, and its certificate. |
+| `code_exchange_failed` | The client secret and the registered redirect URI. |
+| `id_token_invalid` | The server clock, the issuer, the client id, and the signature algorithm. |
+| `groups_unreadable`, `groups_left_out` | The name, shape, and filter of the groups claim. |
+| `sign_in_expired`, `sign_in_state_mismatch` | Whether `SENTINEL_PUBLIC_URL` is the address in the browser. |
+| `provider_refused` | Whether the provider assigns the person to the application. |

@@ -10,8 +10,8 @@ Sentinel has no multi-tenant mode today. This page states what exists and what d
 | Topic | Today |
 | --- | --- |
 | Tenant isolation | Not implemented. The store schema has no tenant column. Postgres uses no row-level security policy. |
-| Authentication | None. Periphery has no bearer-token authentication. Sources have no per-source credentials. |
-| Authorization | None. Every caller of the HTTP API can read and write everything that the API exposes. |
+| Authentication | [API tokens](/sentinel/api-tokens) for clients and [sign-in](/sentinel/sign-in) for people. A token is not limited to one source. |
+| Authorization | Roles limit what each client and person may do. A role covers the whole installation. It cannot be limited to one team or application. |
 | Deployments | One periphery process serves one store and one source registry. |
 | Grouping | The registry key `monitored_application_id` groups sources by Monitored Application. It does not isolate data. |
 | Topology | The registry key `topology_id` is recorded on each source. Nothing reads it yet. |
@@ -28,7 +28,7 @@ To keep two teams or two environments apart, run two separate installations. Giv
 - Its own Postgres database.
 - Its own source registry file.
 
-Keep every installation on loopback or on a private network. A second installation does not add authentication. See [Installation](/sentinel/installation) for the settings.
+Give each installation its own token file and role assignments. See [Installation](/sentinel/installation) for the settings.
 
 This is a deployment choice. It is not a feature of Sentinel. Sentinel does not check that the installations stay apart.
 

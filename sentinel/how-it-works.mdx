@@ -46,7 +46,7 @@ A Trace is Partial when a causal predecessor is absent. A Partial Trace is missi
 
 A Probe must also say what it did not send. If a Probe stays silent, Sentinel must know whether nothing happened or something was lost.
 
-Each Probe gives every Event a slot. A slot is a pair: a Sequence Epoch and a sequence number. The Sequence Epoch is a number that increases when the source restarts. It also increases after the source declares a close. The sequence number increases with each Event.
+Each Probe gives every Event a slot. A slot is a pair: a Sequence Epoch and a sequence number. The Sequence Epoch is a number that increases when the source restarts. It also increases after the source declares a close. The sequence number increases with each Event. A new epoch can name the closed one as its predecessor. Sentinel then reads both as one chain, so work that spans them can still be judged.
 
 At a fixed interval, the Probe sends a completeness heartbeat. The heartbeat says two things:
 
@@ -125,7 +125,7 @@ The Assurance Envelope comes with every Verdict. It records the Specification ve
 ## What Sentinel cannot do yet
 
 - It cannot block an action.
-- It cannot authenticate a Probe. The `x-sentinel-source-handle` header names a source. It does not prove who sent the data.
+- It cannot prove which Probe sent an Event. [API tokens](/sentinel/api-tokens) authenticate a client, but a token is not tied to the `x-sentinel-source-handle` header.
 - It has no HTTP route to register a source.
 - It does not separate tenants.
 

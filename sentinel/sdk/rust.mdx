@@ -8,20 +8,17 @@ For the rules that all SDKs share, see [Probe SDKs](/sentinel/sdk/index).
 | Item | Value |
 | --- | --- |
 | Crate | `sentinel-probe-sdk` |
-| Version | 0.1.0-rc.3 |
+| Version | 0.2.0 |
 | Runtime | Rust 1.96 or later, edition 2021 |
 | Built on | `opentelemetry` and `opentelemetry_sdk` 0.33.1, `ureq` 3.4.2, `tiny_http` |
-| Source | `sdk/rust` in the Sentinel repository |
+| Source | `emet-labs/sentinel-probe-rust` on GitHub |
 
 ## Install
 
-The crate is not on crates.io. The manifest names `emet-labs/sentinel-probe-rust` as its repository. That public mirror did not exist when this page was written. Use the crate from a Sentinel checkout.
-
-The crate is its own Cargo workspace root. Its generated protobuf types are staged from `gen/rust`. Run the staging script, then add a path dependency:
+The crate is not on crates.io. Add it from the public mirror. The mirror carries the generated protobuf types.
 
 ```sh
-tools/stage-rust-sdk.sh
-cargo add sentinel-probe-sdk --path sdk/rust
+cargo add sentinel-probe-sdk --git https://github.com/emet-labs/sentinel-probe-rust --tag v0.2.0
 ```
 
 Two optional features exist. The `http` feature adds a carrier for `http::HeaderMap`. The `tls` feature enables HTTPS endpoints. Both are off by default.
@@ -111,6 +108,19 @@ Other settings:
 - `ReceiverOptions` takes `addr` (default `127.0.0.1:0`), `filter_store`, `on_verdict`, and `on_decision`. For a container, bind `0.0.0.0:4319`.
 - `FilterStore::persisted(path)` keeps the held Filter in a file. `FilterStore::new(initial)` keeps it in memory.
 
+## Authenticate
+
+If Sentinel requires [API tokens](/sentinel/api-tokens), give the Probe its token. Read it from a secret store or an environment variable.
+
+Pass the token to the processor builder and to the heartbeat transport.
+
+```rust
+let token = std::env::var("SENTINEL_TOKEN")?;
+
+let builder = ProbeSpanProcessor::builder(sentinel, handle).bearer_token(token.clone());
+let transport = HttpTransport::new(sentinel, Duration::from_secs(5))?.with_bearer_token(&token)?;
+```
+
 ## Span-to-Event mapping
 
 - The span name becomes the Event kind.
@@ -137,8 +147,6 @@ let parent = extract_parent_event_id(&carrier);
 
 - The SDK has no blocking enforcement. It has no Decide gate. It decodes pushed `DecideResponse` logs and passes them to the optional `on_decision` callback.
 - The SDK supports OTLP/HTTP with protobuf bodies only. It has no OTLP/gRPC, no JSON, and no gzip.
-- The public source mirror does not exist yet.
-- The version is a release candidate (`0.1.0-rc.3`).
 - A span that the sampler drops never reaches the processor. Keep the sampler always on.
 - The receiver has no authentication. Bind a non-loopback address only on a private network.
 - When a request with several spans is refused, the exporter sends the spans one at a time. Only the refused slot stays failed.

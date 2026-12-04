@@ -12,7 +12,7 @@ This guide shows how to send Events from one application to Sentinel. You regist
 - You know the base URL of periphery, for example `http://127.0.0.1:8080`.
 
 <Warning>
-No HTTP route registers a source. The registry is a JSON file that you give to periphery at startup. Periphery has no authentication. The handle names a source. It does not prove who sent the data.
+No HTTP route registers a source. The registry is a JSON file that you give to periphery at startup. The handle names a source. It does not prove who sent the data, even with [API tokens](/sentinel/api-tokens) on.
 </Warning>
 
 ## Register a source
@@ -121,6 +121,19 @@ completed.span.end();
 await probe.shutdown();
 ```
 
+If your Sentinel requires [API tokens](/sentinel/api-tokens), give the Probe its token. In TypeScript, set `bearerToken: process.env.SENTINEL_TOKEN`.
+
+## Keep Verdicts through a restart
+
+A restarted Probe opens a new Sequence Epoch. The restart is clean when the new run names the sealed epoch of the last run as its predecessor. Sentinel then needs no manual re-arm, and it can still judge work that spans the restart.
+
+- In TypeScript, set `epochStateFile` to a file on storage that outlives the process. Call `shutdown()` before exit.
+- In the other languages, store the sealed epoch yourself, after Sentinel accepts the closing report. Pass it to the sequence allocator as the previous epoch.
+
+After a crash, or without the stored epoch, the earlier Events are still judged on their own evidence. A Binding that spans the restart is `Inconclusive`. Verdicts stay `Provisional` until you send `POST /v1/filters/rearm-activation`.
+
+Delete the stored epoch if you reset the Sentinel store.
+
 Follow these rules in every language:
 
 - Name each span with the Event kind that your Specification will use. The span name becomes the Event kind.
@@ -168,6 +181,7 @@ The **Applications** page has a Connect wizard with five steps: Application, Sou
 | Response or symptom | Cause |
 | --- | --- |
 | 401 `missing_source_handle` | The Probe did not send `x-sentinel-source-handle`. |
+| 401 `missing_bearer_token` or `invalid_bearer_token` | Sentinel requires a token. The Probe sent none, or a wrong one. |
 | 403 `unknown_source_handle` | The handle is not in the registry. Add it and restart periphery. |
 | 415 `unsupported_media_type` or `unsupported_encoding` | The body is not OTLP/HTTP protobuf with identity or gzip encoding. Periphery accepts no JSON and no gRPC. |
 | 400 `otlp_decode` | A span lacks a required attribute. The message names it. |

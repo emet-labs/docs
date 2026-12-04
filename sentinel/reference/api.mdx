@@ -10,12 +10,12 @@ This page lists the HTTP routes that periphery serves today. The data comes from
 | Topic | Rule |
 | --- | --- |
 | Base URL | `http://127.0.0.1:8080`. Set `SENTINEL_LISTEN` to change it. |
-| Authentication | None. Do not expose periphery on a public interface. |
+| Authentication | `Authorization: Bearer <token>` or a signed-in session on every `/v1` route, when [API tokens](/sentinel/api-tokens) or [sign-in](/sentinel/sign-in) are configured. Without either, none, and periphery listens on loopback only. |
 | Content type | JSON, except `POST /v1/traces` and `POST /v1/logs`. They take OTLP protobuf. |
 | Error body | `{ "kind": "<machine kind>", "message": "<text>" }`. |
 | Lists | A list returns the first page only. A `note` field says so. Cursor pagination is not built yet. |
 | Large integers | Periphery sends 64-bit integers as bare JSON numbers. Parse them with a reader that keeps full precision. |
-| Observation time | A write that needs an instant takes `observed_at`: `{ "sentinel_clock_id": "sentinel", "nanoseconds": <integer> }`. Periphery does not read a wall clock for these routes. |
+| Observation time | Sentinel assigns every instant that it records. A body that names `observed_at` answers 400 `observation_time_is_sentinel_assigned`. |
 
 ### Startup gate
 
@@ -32,6 +32,16 @@ Periphery binds the port before it replays state from retained evidence. During 
 | --- | --- |
 | `GET /healthz` | Process liveness. |
 | `GET /readyz` | Readiness after the replay. |
+| `GET /auth/modes` | The ways to authenticate on this installation. |
+| `GET /auth/login` | Start a sign-in. |
+| `GET /auth/callback` | Finish a sign-in. |
+| `POST /auth/logout` | End the session. |
+| `GET /v1/session` | Who the caller is, with roles and allowed actions. |
+| `GET /v1/sessions` | List your sessions. |
+| `POST /v1/sessions/revoke-others` | End your other sessions. |
+| `DELETE /v1/sessions/{id}` | End one of your sessions. |
+| `GET /v1/access/policy` | Read the access policy. |
+| `GET /v1/access/audit` | Read the access audit. |
 | `POST /v1/traces` | Ingest Events as OTLP protobuf. |
 | `POST /v1/logs` | Ingest completeness signals as OTLP protobuf. |
 | `POST /v1/evidence/capture-envelope` | Ingest a recorded `capture-envelope-v1` body. |
@@ -56,9 +66,11 @@ Periphery binds the port before it replays state from retained evidence. During 
 | `GET /v1/verdicts/{id}/revisions` | List the revisions of a Verdict. |
 | `GET /v1/verdicts/{id}/witness` | Read the witness graph of a Verdict. |
 | `GET /v1/verdicts/{id}/witness/events` | Read named witness Events. |
+| `GET /v1/specifications/{specification_id}/{specification_version}/evaluability/revisions` | The history of when a Specification could not be evaluated. |
 | `GET /v1/demo/walkthrough` | The recorded walkthrough catalogue. |
 | `POST /v1/demo/walkthrough/runs` | Run one walkthrough scenario. |
 | `POST /v1/demo/walkthrough/reset` | Reset the in-memory store. |
+| `POST /v1/demo/walkthrough/recording/runs` | Replay one beat of a recorded production-change run. |
 
 Any other path serves the dashboard files when `SENTINEL_DASHBOARD_DIR` is set.
 
@@ -75,6 +87,38 @@ Answers 200 with `{ "status": "ok" }`.
 Answers 200 with `"status": "ready"`, `store_schema_version`, and `reconstruction`. The value of `reconstruction` is `complete` or `completed_with_errors`. With `completed_with_errors`, the field `failed_specifications` names each Specification that produced no Verdict.
 
 Answers 503 with `"status": "not_ready"` and one of these kinds: `reconstructing`, `reconstruction_failed`, `schema_mismatch`, or `store_not_ready`.
+
+## Sign-in and access
+
+The [sign-in guide](/sentinel/sign-in) explains how to configure these.
+
+### `GET /auth/modes`
+
+Needs no authentication. Response: `authentication_required` and `modes`. A mode is `oidc`, with `issuer`, `login_path`, and `session_lifetime_minutes`, or `api_token`.
+
+### `GET /auth/login` and `GET /auth/callback`
+
+The browser flow of sign-in. Both answer 404 `sign_in_not_configured` when sign-in is off.
+
+### `POST /auth/logout`
+
+Ends the session. The request must carry the `Origin` of the public URL. Response: `redirect`, the address that ends the session at the identity provider, or `null`. Errors: 403 `origin_mismatch`. 404 `sign_in_not_configured`.
+
+### `GET /v1/session`
+
+Response: `authentication`, `principal`, `roles`, and `actions`. The principal is a `user` (issuer, subject, name, email, groups, and session times) or a `service` with its client name.
+
+### `GET /v1/sessions`
+
+Response: `sessions`. Each has `id`, `signed_in_at_unix_seconds`, `expires_at_unix_seconds`, and `current`. `POST /v1/sessions/revoke-others` and `DELETE /v1/sessions/{id}` end sessions and answer `{ "revoked": <count> }`. A token is not a session: 409 `not_a_user_session`. An unknown id: 404 `session_not_found`.
+
+### `GET /v1/access/policy`
+
+Needs the role `tenant_admin`. Response: `policy_version`, `roles` with the actions of each, `assignments`, `admin_group`, and the `cedar` policy text.
+
+### `GET /v1/access/audit`
+
+Needs the role `tenant_admin`. Optional query: `limit`, from 1 to 500, default 100. Each record has `id`, `principal_kind`, `principal_id`, `principal_name`, `action`, `route`, `allowed`, `policies`, `policy_version`, `first_at_unix_seconds`, `last_at_unix_seconds`, `count`, and `coalesced`. Errors: 400 `invalid_limit`.
 
 ## Evidence ingest
 
@@ -158,19 +202,19 @@ Response: the Event Filter that was published at that epoch. Errors: 400 `invali
 
 ### `POST /v1/filters/bootstrap-cat1`
 
-Publishes the sample Specification `sagashop.p4.ship-requires-prior-charge`. It is for samples and tests. Request: `{ "observed_at": { … } }`. Response: `filter_epoch`, `specification_id`, and `note`.
+Publishes the sample Specification `sagashop.p4.ship-requires-prior-charge`. It is for samples and tests. Request: `{}`. Response: `filter_epoch`, `specification_id`, and `note`.
 
 After the store write, periphery sends the Filter to the configured Probe log URLs. A failed send leaves the Filter published and the response a success.
 
 ### `POST /v1/filters/advance-readiness`
 
-Request: `{}` or `{ "observed_at": { … } }`. Response: `filter`, `changed` (whether a Specification moved from Warming to Active), and `note`.
+Request: `{}`. Response: `filter`, `changed` (whether a Specification moved from Warming to Active), and `note`.
 
 A Specification moves only when the activation barrier and the liveness checks clear. The evaluation mode stays Shadow.
 
 ### `POST /v1/filters/rearm-activation`
 
-Request: `{}` or `{ "observed_at": { … } }`.
+Request: `{}`.
 
 Republishes the current Filter at the next epoch. It restamps every activation barrier on the current Sequence Epoch of each required source. It sends the Filter to the Probes.
 
@@ -209,7 +253,7 @@ Proposes a Candidate. The request has these fields:
 | `corpus` | `happy`, `production-change`, `sagashop-platform`, or `retained`. |
 | `attested_traces` | Derived keys of attested Traces. Read only for `retained`. Default: empty. |
 
-`retained` is not released. Pull request 721 in the Sentinel repository adds it. A build without it answers 400 `unknown_corpus`.
+With `retained`, Sentinel replays only monitored-Tenant Traces of your deployment that are closed and that you list in `attested_traces`. A refusal has the kind `retained_corpus_refused`.
 
 Response: 200 with the Candidate record and a `note`. Errors:
 
@@ -227,8 +271,7 @@ Request:
 ```json
 {
   "decision": "promote",
-  "note": "Reviewed.",
-  "observed_at": { "sentinel_clock_id": "sentinel", "nanoseconds": 1700000000000000000 }
+  "note": "Reviewed."
 }
 ```
 
@@ -238,7 +281,7 @@ Response: 200 with the Candidate record. Errors: 400 `invalid_decision` and `bla
 
 ### `POST /v1/candidates/{specification_id}/{specification_version}/warm`
 
-Request: `{ "observed_at": { … } }`. Publishes a Filter so that Probes start to send the missing Events.
+Request: `{}`. Publishes a Filter so that Probes start to send the missing Events.
 
 Errors: 409 `not_offered_for_promotion`, `does_not_require_new_evidence`, `selector_near_miss`, and `already_reviewed`.
 
@@ -281,6 +324,19 @@ Percent-encode `{id}`. A Verdict id has the form `{specification}:{version}:{bin
 
 Optional query: `specification_id`. Response: `items` and `note` (first page only). Each item has `id`, `binding`, `specification_id`, `outcome`, `authority`, `revision`, `recorded_at`, and `superseded`.
 
+The response also has `not_evaluable` and `not_evaluable_note`. `not_evaluable` lists published Specifications for which Sentinel cannot form an Evidence Window. They are not Verdicts. Each is `Inconclusive` and never a pass. Each entry has `specification_id`, `specification_version`, `outcome`, `observable_state`, `reason`, `sources`, `filter_epoch`, and `since`.
+
+| `reason` | Meaning |
+| --- | --- |
+| `missing_source_evidence` | A required source has sent nothing. |
+| `missing_last_emitted` | A required source has not declared how much it emitted. |
+| `incomplete_evidence_coverage` | Retained evidence of the window is incomplete. |
+| `no_required_sources` | The Specification declares no required source. |
+| `corpus_data_class` | The window holds a Corpus-class Event. |
+| `no_reviewed_monitor` | Nothing in this build can evaluate the published identity. |
+
+Each source entry has `source`, `sequence_epoch`, and `missing`. The value of `missing` is `source_evidence`, `last_emitted`, `reaped`, `never_retained`, or `corpus`. Periphery writes this list when it evaluates on its own. `POST /v1/evaluate` does not write it.
+
 ### `GET /v1/verdicts/{id}`
 
 Response: the latest revision and its Assurance Envelope under `assurance`. The envelope holds these facts:
@@ -303,6 +359,10 @@ Errors: 404 `not_found`. 500 `unmapped_verdict_value` or `unmapped_envelope_valu
 
 Response: the revisions of the Verdict.
 
+### `GET /v1/specifications/{specification_id}/{specification_version}/evaluability/revisions`
+
+Response: `items` and `note`. Each revision has a `state` of `not_evaluable` or `evaluable`, the `reason`, the `sources`, `filter_epoch`, `since`, `revision`, and `recorded_at`. An empty list means that Sentinel never recorded the Specification as not evaluable.
+
 ### `GET /v1/verdicts/{id}/witness`
 
 Optional query: `revision` and `cursor`. Response: `verdict_id`, `revision`, `items`, `relations`, `truncated`, `next_cursor`, and `note`.
@@ -318,16 +378,17 @@ These routes serve the [Quickstart](/sentinel/quickstart). They work with the in
 - `GET /v1/demo/walkthrough` returns the scenario catalogue.
 - `POST /v1/demo/walkthrough/runs` takes `{ "scenario": "happy" | "invalid_charge" | "cancellation" | "missing_required_source" }`. It resets the store, runs the scenario, and returns the Verdicts, the `coverage_beat`, and a refusal kind when the scenario ends in a refusal.
 - `POST /v1/demo/walkthrough/reset` resets the store. It answers 409 with a store backed by Postgres.
+- `POST /v1/demo/walkthrough/recording/runs` takes `{ "beat": "valid" | "wrong_target" | "stop_approval" }`. It replays a recording on a fresh in-memory store. It is not a live run.
 
 ## Error kinds by status
 
 | Status | Kinds |
 | --- | --- |
-| 400 | `blank_note`, `blank_identity`, `invalid_schema_version`, `invalid_decision`, `unknown_corpus`, `retained_corpus_refused`, `invalid_artifact_id`, `invalid_artifact_kind`, `invalid_artifact_text`, the proposal refusals above, `otlp_decode`, `otlp_gzip`, `capture_decode`, `capture_adapt`, `data_class_required`, `data_class_unrecognized`, `invalid_epoch`, `missing_specification_version` |
-| 401 | `missing_source_handle` |
-| 403 | `unknown_source_handle` |
-| 404 | `not_found`, `unknown_specification`, `candidate_not_found` |
-| 409 | `already_reviewed`, `not_offered_for_promotion`, `changed_during_review`, `promotion_blocked`, `does_not_require_new_evidence`, `selector_near_miss`, `candidate_unverifiable`, `missing_completeness`, `publish_failed`, `missing_publication_instant`, `filter_validation`, `non_monotonic_refused`, `published_filter_epoch_exists`, `verdict_authority_regressed`, `verdict_outcome_changed_same_epoch`, `verdict_epoch_not_monotone`, `candidate_review_requires_published_filter`, `candidate_publish_requires_reviewed_status`, `candidate_filter_identity_missing`, `candidate_filter_union_incomplete`, `source_evidence_non_monotonic`, and the evaluation kinds above |
+| 400 | `observation_time_is_sentinel_assigned`, `invalid_limit`, `blank_note`, `blank_identity`, `invalid_schema_version`, `invalid_decision`, `unknown_corpus`, `retained_corpus_refused`, `invalid_artifact_id`, `invalid_artifact_kind`, `invalid_artifact_text`, the proposal refusals above, `otlp_decode`, `otlp_gzip`, `capture_decode`, `capture_adapt`, `data_class_required`, `data_class_unrecognized`, `invalid_epoch`, `missing_specification_version` |
+| 401 | `missing_source_handle`, `missing_bearer_token`, `invalid_bearer_token`, `sign_in_required`, `session_ended` |
+| 403 | `unknown_source_handle`, `forbidden`, `origin_mismatch` |
+| 404 | `sign_in_not_configured`, `session_not_found`, `not_found`, `unknown_specification`, `candidate_not_found` |
+| 409 | `not_a_user_session`, `already_reviewed`, `not_offered_for_promotion`, `changed_during_review`, `promotion_blocked`, `does_not_require_new_evidence`, `selector_near_miss`, `candidate_unverifiable`, `missing_completeness`, `publish_failed`, `missing_publication_instant`, `filter_validation`, `non_monotonic_refused`, `published_filter_epoch_exists`, `verdict_authority_regressed`, `verdict_outcome_changed_same_epoch`, `verdict_epoch_not_monotone`, `candidate_review_requires_published_filter`, `candidate_publish_requires_reviewed_status`, `candidate_filter_identity_missing`, `candidate_filter_union_incomplete`, `source_evidence_non_monotonic`, and the evaluation kinds above |
 | 415 | `unsupported_media_type`, `unsupported_encoding` |
 | 500 | `corrupt`, `store`, `candidate_mapping`, `corpus_load`, `walkthrough_fixture_invalid`, `invalid_evaluation_mode`, `invalid_readiness`, `missing_observation_nanos`, `observation_nanos_overflow`, `unmapped_verdict_value`, `unmapped_envelope_value` |
 | 503 | `store_unavailable`, `reconstructing`, `reconstruction_failed`, `store_not_ready` |
@@ -348,10 +409,10 @@ curl -sS -X POST http://127.0.0.1:8080/v1/evidence/capture-envelope \
   -H 'content-type: application/json' \
   --data-binary @testdata/sagashop/ts-happy.json
 
-# 3. Publish the sample filter at a pinned observation time.
+# 3. Publish the sample filter.
 curl -sS -X POST http://127.0.0.1:8080/v1/filters/bootstrap-cat1 \
   -H 'content-type: application/json' \
-  -d '{"observed_at": {"sentinel_clock_id": "sentinel", "nanoseconds": 1700000000000}}'
+  -d '{}'
 
 # 4. Evaluate and capture the verdict id from the response.
 curl -sS -X POST http://127.0.0.1:8080/v1/evaluate \

@@ -8,7 +8,7 @@ For the rules that all SDKs share, see [Probe SDKs](/sentinel/sdk/index).
 | Item | Value |
 | --- | --- |
 | Package name | `Sentinel.Probe.Sdk` |
-| Version | 0.1.0 |
+| Version | 0.2.0 |
 | Runtime | .NET 10 (`net10.0`) |
 | Built on | `System.Diagnostics.Activity`, OpenTelemetry .NET 1.17.0, `Google.Protobuf` 3.33.4 |
 | Source | `emet-labs/sentinel-probe-dotnet` on GitHub |
@@ -18,7 +18,7 @@ For the rules that all SDKs share, see [Probe SDKs](/sentinel/sdk/index).
 The package is not on NuGet. Build it from the public mirror. The mirror carries the generated protobuf types and the lock files.
 
 ```sh
-git clone https://github.com/emet-labs/sentinel-probe-dotnet.git
+git clone --branch v0.2.0 https://github.com/emet-labs/sentinel-probe-dotnet.git
 cd sentinel-probe-dotnet
 dotnet restore --locked-mode Sentinel.Probe.Sdk.sln
 dotnet build --no-restore Sentinel.Probe.Sdk.sln
@@ -92,6 +92,18 @@ On shutdown, dispose the provider first. Then call `await processor.ShutdownAsyn
 `SequenceAllocator` takes a `timeProvider`, an `epoch`, and a `previousEpoch`. Persist the last epoch and pass it as `previousEpoch` if your clock can step backward.
 
 `OtlpLogReceiver.Start()` binds to loopback on a free port. `OtlpLogReceiver.Start("0.0.0.0", 9300)` binds for a container.
+
+## Authenticate
+
+If Sentinel requires [API tokens](/sentinel/api-tokens), give the Probe its token. Read it from a secret store or an environment variable.
+
+```csharp
+var exporter = new OtlpExporter(
+    "https://sentinel.example.com",
+    bearerToken: Environment.GetEnvironmentVariable("SENTINEL_TOKEN"));
+```
+
+The export processor and the heartbeat both use this exporter, so both present the token.
 
 ## Span-to-Event mapping
 

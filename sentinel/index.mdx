@@ -38,9 +38,10 @@ Read this list before you plan a rollout.
 
 - Sentinel detects. It does not block. Every Specification runs in Shadow.
 - You run Sentinel yourself. It ships as a self-hosted server. You build it from the repository.
-- The server has no authentication. It binds to loopback by default. Do not expose it on a public network.
+- Probes and scripts authenticate with [API tokens](/sentinel/api-tokens). People [sign in](/sentinel/sign-in) through your OpenID Connect provider and act within their roles.
+- Without tokens or sign-in, the server listens on loopback only. It serves plain HTTP, so put a TLS proxy in front of it.
 - You register sources in a JSON file. No HTTP route registers a source.
-- Seven Probe SDKs exist. No SDK is on a public package registry yet. See [Probe SDKs](/sentinel/sdk/index).
+- Seven Probe SDKs have public source under the MPL-2.0 licence. No SDK is on a public package registry yet. See [Probe SDKs](/sentinel/sdk/index).
 - Sentinel has no multi-tenant mode. See [Multi-tenant setup](/sentinel/multi-tenant-setup).
 
 ## Where to go next
@@ -57,6 +58,9 @@ Read this list before you plan a rollout.
   </Card>
   <Card title="Installation" icon="download" href="/sentinel/installation">
     Set up Postgres, run the migrations, and start the control plane.
+  </Card>
+  <Card title="Run with Docker Compose" icon="cubes" href="/sentinel/run-with-compose">
+    Run Sentinel with Postgres, API tokens, and sign-in.
   </Card>
   <Card title="Connect a Probe" icon="plug" href="/sentinel/connect-a-probe">
     Register a source and send Events from your application.
