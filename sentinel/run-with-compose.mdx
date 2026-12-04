@@ -1,0 +1,83 @@
+---
+title: "Run with Docker Compose"
+description: "Build the Sentinel image on Linux and run it with Postgres, API tokens, and sign-in."
+---
+
+This guide shows how to run Sentinel from the reference Compose stack. The stack holds Postgres, one migration job, and Sentinel.
+
+Sentinel publishes no release image yet. You build the image from the repository.
+
+## Before you start
+
+- Linux with Nix and Docker Compose.
+- A checkout of the Sentinel repository.
+
+## Build the image
+
+```sh
+image_tar="$(nix build .#sentinel-oci --no-link --print-out-paths --no-update-lock-file)"
+docker load --input "$image_tar"
+docker pull postgres:18.4@sha256:a02db8cac496f15b094798a38254f14d6e00741f709360e5e00bb6668ea31636
+```
+
+`docker load` prints the image tag. The tag carries the version of your checkout.
+
+## Start the stack
+
+1. Put a database password in a file. User id `65532` must be able to read it. Keep other host users out of its directory.
+2. Set the two variables and start.
+
+   ```sh
+   export SENTINEL_IMAGE=<tag that docker load printed>
+   export SENTINEL_DB_PASSWORD_FILE=/absolute/path/to/db-password
+   docker compose -f deploy/compose.yaml up -d --wait
+   ```
+
+3. Check readiness.
+
+   ```sh
+   curl --fail --retry 30 --retry-all-errors --retry-delay 1 http://127.0.0.1:8080/readyz
+   ```
+
+This base stack listens on host loopback without authentication. It accepts evidence only under the built-in demo handles.
+
+## Add your sources
+
+Add the source registry overlay. Set `SENTINEL_SOURCE_REGISTRY_FILE` to your [registry file](/sentinel/connect-a-probe#register-a-source). User id `65532` must be able to read it, and every other file that you mount.
+
+```sh
+docker compose -f deploy/compose.yaml -f deploy/compose.source-registry.yaml up -d --wait
+```
+
+## Serve other hosts
+
+Add the token overlay. Set `SENTINEL_API_TOKENS_PATH` to your [token file](/sentinel/api-tokens).
+
+```sh
+docker compose -f deploy/compose.yaml -f deploy/compose.source-registry.yaml \
+  -f deploy/compose.auth.yaml up -d --wait
+```
+
+This overlay listens on `SENTINEL_LISTEN_HOST`, which defaults to `0.0.0.0`. The stack has no TLS. Put a TLS proxy in front of it.
+
+## Add sign-in
+
+Set the variables from [Set up sign-in](/sentinel/sign-in), then add the OIDC overlay. Both files must be readable by user id `65532`.
+
+```sh
+export SENTINEL_PUBLIC_URL=https://sentinel.example.com
+export SENTINEL_OIDC_ISSUER=https://id.example.com
+export SENTINEL_OIDC_CLIENT_ID=sentinel
+export SENTINEL_OIDC_CLIENT_SECRET_PATH=/absolute/path/to/client-secret
+export SENTINEL_ROLE_ASSIGNMENTS_PATH=/absolute/path/to/role-assignments.json
+docker compose -f deploy/compose.yaml -f deploy/compose.oidc.yaml up -d --wait
+```
+
+With this overlay alone, Sentinel stays on host loopback, so the TLS proxy runs on the same host. Probes still need a token. Add the source registry overlay and the token overlay for them.
+
+## Operate the stack
+
+- Sentinel does not reconnect to Postgres. If the connection closes, it logs `lost the Postgres store`, exits with status 1, and the stack restarts it.
+- Back up the database before an upgrade. Migrations only move forward.
+- A database at the wrong schema version makes Sentinel exit with status 78.
+- `docker compose -f deploy/compose.yaml down` stops the stack and keeps the Postgres volume.

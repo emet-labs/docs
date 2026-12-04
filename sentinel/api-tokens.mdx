@@ -1,0 +1,92 @@
+---
+title: "Require API tokens"
+description: "Turn on bearer-token authentication for Probes, scripts, and the dashboard."
+---
+
+This guide shows how to make Sentinel require a token from every client. Use it before you listen on an address that is not loopback.
+
+With no token file and no sign-in, Sentinel serves a loopback address without authentication. It refuses to start on any other address.
+
+## Create a token
+
+1. Generate a random token. Give it to one client only, and keep it in a secret manager.
+
+   ```sh
+   token="$(openssl rand -hex 32)"
+   ```
+
+2. Compute its SHA-256 digest. On macOS, use `shasum -a 256` in place of `sha256sum`.
+
+   ```sh
+   digest="$(printf %s "$token" | sha256sum | cut -d' ' -f1)"
+   ```
+
+3. Write the token file. It holds the digest, never the token.
+
+   ```json
+   {
+     "clients": [
+       { "name": "dashboard", "token_sha256": "<digest>", "roles": ["author", "promoter", "investigator"] },
+       { "name": "payments-probe", "token_sha256": "<digest of another token>" }
+     ]
+   }
+   ```
+
+A client name matches `[a-z0-9][a-z0-9._-]{0,63}` and is unique.
+
+## Give each client its roles
+
+A client without `roles` is a Probe. It can only send evidence. A client that reads or operates Sentinel needs `roles`.
+
+| Role | May |
+| --- | --- |
+| `investigator` | Read Verdicts, witness Events, Traces, Sources, Patterns, Candidates, Event Filters, the evaluation queue, and the walkthrough. |
+| `author` | Read Patterns, Candidates, and Event Filters. Propose a Candidate. |
+| `promoter` | Everything that `author` may do. Review and warm a Candidate, manage Event Filters, request evaluations, read the evaluation queue, and run the walkthrough. |
+| `tenant_admin` | Read Sources, the access policy, and the access audit. |
+| `probe` | Send evidence. |
+
+Roles add up.
+
+## Start Sentinel with the file
+
+Set `SENTINEL_API_TOKENS_FILE` to the path of the file and restart periphery. For the Compose stack, see [Run with Docker Compose](/sentinel/run-with-compose).
+
+A non-loopback listener also needs a [source registry](/sentinel/connect-a-probe#register-a-source) file.
+
+## Send the token
+
+Clients send the header `Authorization: Bearer <token>`.
+
+```sh
+curl -H "authorization: Bearer $token" http://127.0.0.1:8080/v1/verdicts
+```
+
+Each Probe SDK has a bearer token option.
+
+| SDK | Option |
+| --- | --- |
+| TypeScript, JVM, .NET | `bearerToken` |
+| Go | `BearerToken` |
+| Python, Rust, Elixir | `bearer_token` |
+
+The dashboard asks for its token in the browser.
+
+## What stays open
+
+`/healthz`, `/readyz`, the sign-in routes under `/auth/`, and the static files of the dashboard need no token. Every `/v1` route needs one.
+
+| Response | Cause |
+| --- | --- |
+| 401 `missing_bearer_token` | The request has no token. With sign-in on, the kind is `sign_in_required`. |
+| 401 `invalid_bearer_token` | The token is not in the file, or the header is malformed. |
+| 403 `forbidden` | The roles of the client do not allow the action. |
+
+## Rotate a token
+
+Edit the token file and restart periphery. Sentinel reads the file at startup only.
+
+## Limits
+
+- Periphery serves plain HTTP. Put a TLS proxy in front of it before you expose it beyond a trusted network.
+- A token is not limited to one source handle. A client that can send evidence can send it under any registered handle.

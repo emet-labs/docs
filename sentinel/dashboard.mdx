@@ -1,89 +1,82 @@
 ---
 title: "Dashboard"
-description: "Run the Sentinel dashboard locally, navigate verdicts, traces, and specifications, and use the command palette and keyboard shortcuts."
+description: "Open the Sentinel dashboard, find its pages, and use the command palette and keyboard shortcuts."
 ---
 
-The Sentinel dashboard is a local web interface for the verdict surface: fleet-wide verdict
-and coverage overviews, verdict triage, trace investigation, the pattern catalogue, and
-candidate review. It is built for keyboard-first use, with a command palette and chorded
-shortcuts throughout.
+The dashboard is the web interface of Sentinel. Every page reads live data from periphery. It holds no sample data.
 
-<Note>
-The dashboard currently renders representative sample data, and every page shows an
-`Interface preview · sample data` marker. It defines the intended workflows but does not yet
-read from or write to a running Sentinel deployment. No control on any page writes anywhere.
-</Note>
+## Open the dashboard
 
-## Running the dashboard
+A packaged build serves the dashboard from periphery. Open the address of periphery.
 
-From the repository root:
+From a checkout, start periphery. Then run `just run` in a second Devbox shell and open `http://127.0.0.1:5173`. See [Installation](/sentinel/installation#start-the-dashboard).
 
-```bash
-just run
-```
+## Sign in
 
-The dashboard listens on `127.0.0.1:5173` by default. Set `SENTINEL_DASHBOARD_HOST` or
-`SENTINEL_DASHBOARD_PORT` to bind a different address:
+What you see at first depends on the installation.
 
-```bash
-SENTINEL_DASHBOARD_HOST=0.0.0.0 SENTINEL_DASHBOARD_PORT=8080 just run
-```
+| Installation | What the dashboard asks for |
+| --- | --- |
+| No authentication (loopback) | Nothing. |
+| [API tokens](/sentinel/api-tokens) | A token. The dashboard holds it in memory only, so a reload asks again. |
+| [Sign-in](/sentinel/sign-in) | A sign-in at your identity provider. |
+
+Your roles decide what you can read and change.
 
 ## Pages
 
 | Route | What it shows |
 | --- | --- |
-| `/` | Fleet-wide verdict and evidence coverage overview |
-| `/verdicts`, `/verdicts/:id` | Verdict triage, the full assurance envelope, causal evidence, and amendment history |
-| `/traces`, `/traces/:id` | Trace investigation through causal frontier and event timeline views |
-| `/metrics` | Per-specification outcomes, inconclusive reasons, and coverage gaps linked to blocked verdicts |
-| `/patterns` | Catalogue browsing and the entry point for pattern instantiation |
-| `/specifications`, `/specifications/:id` | Specification detail, shadow evaluation, and filter epoch readiness |
-| `/candidates` | Candidate provenance, replay evidence, and deliberate promotion or rejection |
-| `/fleet` | Per-source health, watermark lag, source tiers, and filter epochs |
+| `/overview` | What needs attention, Verdict statistics, and system health. |
+| `/verdicts`, `/verdicts/:id` | Verdict triage. A Verdict shows its Assurance Envelope, witness graph, Events, and revisions. |
+| `/traces`, `/traces/:derivedKey` | Traces of one Data Class, drawn as causal lanes. |
+| `/specifications` | The Specifications by lifecycle stage. |
+| `/specifications/new` | The Specification editor. It proposes a Candidate. |
+| `/candidates` | The review queue. You can promote, reject, or warm a Candidate. |
+| `/patterns` | The Pattern catalogue. |
+| `/applications`, `/applications/connect` | Monitored Applications and the Connect wizard. |
+| `/sources` | Source health: tier, liveness, completeness, and Watermark. |
+| `/account` | Your session. |
+| `/settings` | Preferences, server, Event Filter, source registry, retention, integrations, and access. |
+| `/walkthrough`, `/live`, `/demo` | The recorded walkthrough and the demo views. |
 
-Candidate promotion in the dashboard follows the same rule as the
-[generation pipeline](/sentinel/reference/candidates): promotion is a reviewed act. The
-Candidates page surfaces promotion blockers and asks you to confirm before anything is
-promoted. Nothing promotes silently.
+The Connect wizard builds a source registry document. It cannot apply it. You change the registry file and restart periphery.
+
+Lists show the first page only.
+
+## Changes need a person
+
+Promotion of a Candidate is always a reviewed act. The Candidates page shows what blocks a Promotion. A browser agent cannot write to Sentinel until you confirm its step.
 
 ## Command palette
 
-Press <kbd>⌘</kbd> <kbd>K</kbd> (or <kbd>Ctrl</kbd> <kbd>K</kbd>) to open the command
-palette from any page. It jumps to any page, searches verdicts, specifications, and
-candidates by name, and switches between light and dark themes.
+Press <kbd>⌘</kbd> <kbd>K</kbd> (<kbd>Ctrl</kbd> <kbd>K</kbd> on Windows and Linux). The palette searches Verdicts, Specifications, Candidates, Patterns, Applications, and Sources. It also runs some actions.
 
 ## Keyboard shortcuts
 
-Press <kbd>?</kbd> anywhere to open the shortcuts reference. Navigation uses chords: press
-<kbd>g</kbd>, then the follow key.
+Press <kbd>?</kbd> to see the shortcuts. To go to a page, press <kbd>g</kbd> and then the second key.
 
-### Navigate
-
-| Chord | Destination |
+| Keys | Destination |
 | --- | --- |
 | <kbd>g</kbd> <kbd>o</kbd> | Overview |
 | <kbd>g</kbd> <kbd>v</kbd> | Verdicts |
 | <kbd>g</kbd> <kbd>t</kbd> | Traces |
-| <kbd>g</kbd> <kbd>m</kbd> | Metrics |
 | <kbd>g</kbd> <kbd>s</kbd> | Specifications |
+| <kbd>g</kbd> <kbd>n</kbd> | New Specification |
 | <kbd>g</kbd> <kbd>c</kbd> | Candidates |
-| <kbd>g</kbd> <kbd>f</kbd> | Fleet |
-| <kbd>g</kbd> <kbd>p</kbd> | Pattern catalogue |
+| <kbd>g</kbd> <kbd>p</kbd> | Patterns |
+| <kbd>g</kbd> <kbd>a</kbd> | Applications |
+| <kbd>g</kbd> <kbd>h</kbd> | Sources |
+| <kbd>g</kbd> <kbd>,</kbd> | Settings |
+| <kbd>g</kbd> <kbd>w</kbd> | Recorded demo |
+| <kbd>g</kbd> <kbd>l</kbd> | Live |
+| <kbd>g</kbd> <kbd>d</kbd> | Demo |
 
-### Lists
-
-| Key | Action |
+| Keys | Action |
 | --- | --- |
-| <kbd>j</kbd> | Move down |
-| <kbd>k</kbd> | Move up |
-| <kbd>↵</kbd> | Open the selected row |
-| <kbd>Esc</kbd> | Clear the selection |
-
-### Global
-
-| Key | Action |
-| --- | --- |
-| <kbd>⌘</kbd> <kbd>K</kbd> | Command palette |
-| <kbd>[</kbd> | Collapse the sidebar |
-| <kbd>?</kbd> | Shortcuts reference |
+| <kbd>j</kbd>, <kbd>k</kbd> | Move down or up in a list. |
+| <kbd>↵</kbd> | Open the selected row. |
+| <kbd>Esc</kbd> | Clear the selection. |
+| <kbd>⌘</kbd> <kbd>↵</kbd> | In the editor, propose the Candidate. |
+| <kbd>⌘</kbd> <kbd>S</kbd> | In the editor, save the draft. |
+| <kbd>[</kbd> | Collapse the sidebar. |
