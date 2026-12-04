@@ -1,0 +1,59 @@
+AGENTS.md
+  s_c42da00b397584::t_89e9bad79ba189 38
+docs.json
+  s_c42da00b397584::t_acd4dcd6fae724 37-44
+sentinel/api-tokens.mdx
+  s_c42da00b397584::t_a46c4c1f8cab3b 1-92
+sentinel/connect-a-probe.mdx
+  s_c42da00b397584::t_e382b07594913c 15,124-136,184
+sentinel/dashboard.mdx
+  s_c42da00b397584::t_8a2f240d3fb552 3,6,8,10,12,14,16,18-24,30-49,53,57,59,65,67-75,77-82
+sentinel/how-it-works.mdx
+  s_c42da00b397584::t_bf9de05aa173b5 49,128
+sentinel/index.mdx
+  s_c42da00b397584::t_ef71e78f873ecc 41-42,44,62-64
+sentinel/installation.mdx
+  s_c42da00b397584::t_9adb751f172aff 8-10,113,122-123,132,158,172-173,177
+sentinel/multi-tenant-setup.mdx
+  s_c42da00b397584::t_0cf47f268e7f77 13-14,31
+sentinel/reference/api.mdx
+  s_c42da00b397584::t_18acbc48de8b29 13,18,35-44,69,73,91-122,205,211,217,256,274,284,327-339,362-365,381,387-391,412,415
+sentinel/run-with-compose.mdx
+  s_c42da00b397584::t_6ef61566ee91b7 1-83
+sentinel/sdk/dotnet.mdx
+  s_c42da00b397584::t_352a4a72b8f472 11,21,96-107
+sentinel/sdk/elixir.mdx
+  s_c42da00b397584::t_02dceea931f602 11,24-25,84,113-126
+sentinel/sdk/go.mdx
+  s_c42da00b397584::t_36e3cef31c040a 21,97-108
+sentinel/sdk/index.mdx
+  s_c42da00b397584::t_906199a7210bd0 12,16-22,24,38,119
+sentinel/sdk/jvm.mdx
+  s_c42da00b397584::t_231d0c46463c34 11,22,27,94-107
+sentinel/sdk/python.mdx
+  s_c42da00b397584::t_6f2a113df1d831 11,22,104,128-140
+sentinel/sdk/rust.mdx
+  s_c42da00b397584::t_59baa20ad9cf52 11,14,18,21,111-123
+sentinel/sdk/typescript.mdx
+  s_c42da00b397584::t_8ba540c2915f9c 11,66-67,99-115,157
+sentinel/sign-in.mdx
+  s_c42da00b397584::t_ec48ab54549288 1-80
+sentinel/write-a-specification.mdx
+  s_c42da00b397584::t_e3cfb4daf25531 87,89,107,118,124,142
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c33bff02df5c1e89d14de3e273bfca37d51925c3",
+  "prompts": {},
+  "sessions": {
+    "s_c42da00b397584": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "50946432-48da-49ac-bd4c-3444288369f3",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Arnab Ghosh <arnabcare21@gmail.com>"
+    }
+  }
+}
