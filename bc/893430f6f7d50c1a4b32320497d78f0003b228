@@ -1,0 +1,19 @@
+sentinel/sdk/go.mdx
+  s_360451a64be0fd::t_300f6d2675e248 11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bc893430f6f7d50c1a4b32320497d78f0003b228",
+  "prompts": {},
+  "sessions": {
+    "s_360451a64be0fd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_360451a64be0fd",
+        "model": "unknown"
+      },
+      "human_author": "Arnab Ghosh <arnabcare21@gmail.com>"
+    }
+  }
+}
