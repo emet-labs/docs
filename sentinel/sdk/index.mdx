@@ -18,23 +18,23 @@ The wire is OTLP/HTTP with protobuf bodies. A Probe sends ended spans to `POST /
 
 ## Install status
 
-No SDK is on a public package registry. Each SDK has a public source mirror under the MPL-2.0 licence, so you can read every line that runs in your process. Install from the mirror. The mirrors of the Go, Python, JVM, .NET, Elixir, and Rust SDKs carry the tag `v0.2.0`. The TypeScript mirror has no tag, so you build from `main`.
+Version 0.2.1 of every SDK is on a public package repository at Cloudsmith. You install it through `pkg.emetlabs.ai`, which needs no account and no token. Each SDK also has a public source mirror under the MPL-2.0 licence, so you can read every line that runs in your process. Each mirror carries the tag `v0.2.1` and a GitHub release.
 
-The sealed-epoch helpers for [restarts](/sentinel/restart-a-probe) are on `main`. They are not in `v0.2.0`.
+The sealed-epoch helpers for [restarts](/sentinel/restart-a-probe) are in `v0.2.1`.
 
-| SDK | Package name | Version | Runtime | Source |
+| SDK | Package name | Version | Runtime | Package and source |
 | --- | --- | --- | --- | --- |
-| [TypeScript](/sentinel/sdk/typescript) | `@sentinel/probe-sdk` | 0.2.0 | Node.js 24.12 or later | `emet-labs/sentinel-probe-ts` |
-| [Go](/sentinel/sdk/go) | `github.com/emet-labs/sentinel-probe-go` | 0.2.0 | Go 1.25 or later | `emet-labs/sentinel-probe-go` |
-| [Python](/sentinel/sdk/python) | `sentinel-probe-sdk` | 0.2.0 | Python 3.9 or later | `emet-labs/sentinel-probe-python` |
-| [JVM](/sentinel/sdk/jvm) | `dev.emet.sentinel:sentinel-probe-sdk-jvm` | 0.2.0 | JDK 21 or later | `emet-labs/sentinel-probe-jvm` |
-| [.NET](/sentinel/sdk/dotnet) | `Sentinel.Probe.Sdk` | 0.2.0 | .NET 10 | `emet-labs/sentinel-probe-dotnet` |
-| [Elixir](/sentinel/sdk/elixir) | `:sentinel_probe_sdk` | 0.2.0 | Elixir 1.16 or later, Erlang/OTP 28 | `emet-labs/sentinel-probe-elixir` |
-| [Rust](/sentinel/sdk/rust) | `sentinel-probe-sdk` | 0.2.0 | Rust 1.96 or later | `emet-labs/sentinel-probe-rust` |
+| [TypeScript](/sentinel/sdk/typescript) | `@sentinel/probe-sdk` | 0.2.1 | Node.js 24.12 or later | [Cloudsmith](https://app.cloudsmith.com/distribution/emetlabs/r/probe-sdk-typescript), [`emet-labs/sentinel-probe-ts`](https://github.com/emet-labs/sentinel-probe-ts) ([v0.2.1](https://github.com/emet-labs/sentinel-probe-ts/releases/tag/v0.2.1)) |
+| [Go](/sentinel/sdk/go) | `github.com/emet-labs/sentinel-probe-go` | 0.2.1 | Go 1.25 or later | [Cloudsmith](https://app.cloudsmith.com/distribution/emetlabs/r/probe-sdk-go), [`emet-labs/sentinel-probe-go`](https://github.com/emet-labs/sentinel-probe-go) ([v0.2.1](https://github.com/emet-labs/sentinel-probe-go/releases/tag/v0.2.1)) |
+| [Python](/sentinel/sdk/python) | `sentinel-probe-sdk` | 0.2.1 | Python 3.9 or later | [Cloudsmith](https://app.cloudsmith.com/distribution/emetlabs/r/probe-sdk-python), [`emet-labs/sentinel-probe-python`](https://github.com/emet-labs/sentinel-probe-python) ([v0.2.1](https://github.com/emet-labs/sentinel-probe-python/releases/tag/v0.2.1)) |
+| [JVM](/sentinel/sdk/jvm) | `dev.emet.sentinel:sentinel-probe-sdk-jvm` | 0.2.1 | JDK 21 or later | [Cloudsmith](https://app.cloudsmith.com/distribution/emetlabs/r/probe-sdk-jvm), [`emet-labs/sentinel-probe-jvm`](https://github.com/emet-labs/sentinel-probe-jvm) ([v0.2.1](https://github.com/emet-labs/sentinel-probe-jvm/releases/tag/v0.2.1)) |
+| [.NET](/sentinel/sdk/dotnet) | `Sentinel.Probe.Sdk` | 0.2.1 | .NET 10 | [Cloudsmith](https://app.cloudsmith.com/distribution/emetlabs/r/probe-sdk-dotnet), [`emet-labs/sentinel-probe-dotnet`](https://github.com/emet-labs/sentinel-probe-dotnet) ([v0.2.1](https://github.com/emet-labs/sentinel-probe-dotnet/releases/tag/v0.2.1)) |
+| [Elixir](/sentinel/sdk/elixir) | `:sentinel_probe_sdk` | 0.2.1 | Elixir 1.16 or later, Erlang/OTP 28 | [Cloudsmith](https://app.cloudsmith.com/distribution/emetlabs/r/probe-sdk-elixir), [`emet-labs/sentinel-probe-elixir`](https://github.com/emet-labs/sentinel-probe-elixir) ([v0.2.1](https://github.com/emet-labs/sentinel-probe-elixir/releases/tag/v0.2.1)) |
+| [Rust](/sentinel/sdk/rust) | `sentinel-probe-sdk` | 0.2.1 | Rust 1.96 or later | [Cloudsmith](https://app.cloudsmith.com/distribution/emetlabs/r/probe-sdk-rust), [`emet-labs/sentinel-probe-rust`](https://github.com/emet-labs/sentinel-probe-rust) ([v0.2.1](https://github.com/emet-labs/sentinel-probe-rust/releases/tag/v0.2.1)) |
 
 The package names come from each SDK's manifest. The source mirrors are on GitHub under the `emet-labs` organization. The mirrors carry the generated protobuf types, so a bare clone builds. The Sentinel server is closed source.
 
-Sentinel's release process can build candidate packages for private Cloudsmith repositories, one for each language. These repositories need an entitlement token. They are not a public registry, and promotion to a production repository is not automated yet.
+Sentinel's release process also stages candidate packages in private Cloudsmith repositories before it promotes them. You do not need them.
 
 ## What every Probe does
 
