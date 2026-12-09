@@ -8,11 +8,11 @@ For the rules that all SDKs share, see [Probe SDKs](/sentinel/sdk/index).
 | Item | Value |
 | --- | --- |
 | Module | `github.com/emet-labs/sentinel-probe-go` |
-| Version | 0.2.1 |
+| Version | The newest release |
 | Runtime | Go 1.25 or later |
 | Built on | OpenTelemetry Go SDK 1.45 |
 | Package | [Cloudsmith `probe-sdk-go`](https://app.cloudsmith.com/distribution/emetlabs/r/probe-sdk-go) |
-| Source | [`emet-labs/sentinel-probe-go`](https://github.com/emet-labs/sentinel-probe-go), [v0.2.1 release](https://github.com/emet-labs/sentinel-probe-go/releases/tag/v0.2.1) |
+| Source | [`emet-labs/sentinel-probe-go`](https://github.com/emet-labs/sentinel-probe-go), [latest release](https://github.com/emet-labs/sentinel-probe-go/releases/latest) |
 
 ## Install
 
@@ -21,15 +21,15 @@ Set `GOPROXY` to the Emet Labs proxy and fall back to the public Go proxy for th
 ```sh
 export GOPROXY=https://pkg.emetlabs.ai/go/,https://proxy.golang.org
 export GONOSUMDB=github.com/emet-labs/sentinel-probe-go
-go get github.com/emet-labs/sentinel-probe-go@v0.2.1
+go get github.com/emet-labs/sentinel-probe-go@latest
 ```
 
-Package: [Cloudsmith `probe-sdk-go`](https://app.cloudsmith.com/distribution/emetlabs/r/probe-sdk-go). Source: [`emet-labs/sentinel-probe-go`](https://github.com/emet-labs/sentinel-probe-go) and its [v0.2.1 release](https://github.com/emet-labs/sentinel-probe-go/releases/tag/v0.2.1).
+Package: [Cloudsmith `probe-sdk-go`](https://app.cloudsmith.com/distribution/emetlabs/r/probe-sdk-go). Source: [`emet-labs/sentinel-probe-go`](https://github.com/emet-labs/sentinel-probe-go) and its [latest release](https://github.com/emet-labs/sentinel-probe-go/releases/latest).
 
 As an alternative, `go get` works straight from the mirror, because the module path is the mirror URL.
 
 ```sh
-GONOSUMDB=github.com/emet-labs/sentinel-probe-go go get github.com/emet-labs/sentinel-probe-go@v0.2.1
+GONOSUMDB=github.com/emet-labs/sentinel-probe-go go get github.com/emet-labs/sentinel-probe-go@latest
 ```
 
 <Note>

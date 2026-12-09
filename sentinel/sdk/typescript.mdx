@@ -7,35 +7,35 @@ The TypeScript SDK is the reference SDK. The other six SDKs follow its behavior.
 
 | Item | Value |
 | --- | --- |
-| Package name | `@sentinel/probe-sdk` |
-| Version | 0.2.1 |
+| Package name | `@emetlabs/probe-sdk` |
+| Version | The newest release |
 | Runtime | Node.js 24.12.0 or later |
 | Built on | OpenTelemetry JavaScript SDK |
 | Package | [Cloudsmith `probe-sdk-typescript`](https://app.cloudsmith.com/distribution/emetlabs/r/probe-sdk-typescript) |
-| Source | [`emet-labs/sentinel-probe-ts`](https://github.com/emet-labs/sentinel-probe-ts), [v0.2.1 release](https://github.com/emet-labs/sentinel-probe-ts/releases/tag/v0.2.1) |
+| Source | [`emet-labs/sentinel-probe-ts`](https://github.com/emet-labs/sentinel-probe-ts), [latest release](https://github.com/emet-labs/sentinel-probe-ts/releases/latest) |
 
 ## Install
 
-Install the package from the Emet Labs registry. It serves the `@sentinel` scope. No account or token is needed. Add this line to the `.npmrc` of your project.
+Install the package from the Emet Labs registry. It serves the `@emetlabs` scope. No account or token is needed. Add this line to the `.npmrc` of your project.
 
 ```ini
-@sentinel:registry=https://pkg.emetlabs.ai/npm/
+@emetlabs:registry=https://pkg.emetlabs.ai/npm/
 ```
 
 Then install the package.
 
 ```sh
-npm install @sentinel/probe-sdk@0.2.1
+npm install @emetlabs/probe-sdk
 ```
 
-Package: [Cloudsmith `probe-sdk-typescript`](https://app.cloudsmith.com/distribution/emetlabs/r/probe-sdk-typescript). Source: [`emet-labs/sentinel-probe-ts`](https://github.com/emet-labs/sentinel-probe-ts) and its [v0.2.1 release](https://github.com/emet-labs/sentinel-probe-ts/releases/tag/v0.2.1).
+Package: [Cloudsmith `probe-sdk-typescript`](https://app.cloudsmith.com/distribution/emetlabs/r/probe-sdk-typescript). Source: [`emet-labs/sentinel-probe-ts`](https://github.com/emet-labs/sentinel-probe-ts) and its [latest release](https://github.com/emet-labs/sentinel-probe-ts/releases/latest).
 
 ## Set up a Probe
 
 `createSentinelProbe` wires the tracer, the sequence allocator, the completeness heartbeat, and the Event Filter store. It creates one Probe for one source.
 
 ```ts
-import { createSentinelProbe } from "@sentinel/probe-sdk";
+import { createSentinelProbe } from "@emetlabs/probe-sdk";
 
 const probe = await createSentinelProbe({
   sentinelBaseUrl: "http://127.0.0.1:8080",
@@ -135,7 +135,7 @@ import {
   injectParentEventId,
   extractParentEventId,
   PARENT_EVENT_ID_HEADER,
-} from "@sentinel/probe-sdk";
+} from "@emetlabs/probe-sdk";
 
 // Outgoing call
 injectParentEventId(headers, requested.eventId);
