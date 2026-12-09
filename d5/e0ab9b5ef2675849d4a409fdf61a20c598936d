@@ -1,0 +1,41 @@
+AGENTS.md
+  s_6680fb286a0016::t_d529a4cb557a2e 40
+sentinel/index.mdx
+  s_6680fb286a0016::t_6eddbb7ba6baef 57
+sentinel/restart-a-probe.mdx
+  s_6680fb286a0016::t_3a2ad0bbb1c996 17
+sentinel/sdk/dotnet.mdx
+  s_6680fb286a0016::t_850b6d1d4f3fbf 11,15,23,26,28,31
+sentinel/sdk/elixir.mdx
+  s_6680fb286a0016::t_9328c2d572fc22 11,15,47,52
+sentinel/sdk/go.mdx
+  s_6680fb286a0016::t_ae5f79f20f5b8c 11,15,24,27,32
+sentinel/sdk/index.mdx
+  s_6680fb286a0016::t_fdddf4aeca6cb2 21,23,27-33
+sentinel/sdk/jvm.mdx
+  s_6680fb286a0016::t_61b7818d25ac95 10-11,16,32,35,37,40
+sentinel/sdk/python.mdx
+  s_6680fb286a0016::t_cf63a8f7df7921 11,16,23,28
+sentinel/sdk/rust.mdx
+  s_6680fb286a0016::t_e36427008b1736 11,15,26,28-29,32
+sentinel/sdk/typescript.mdx
+  s_6680fb286a0016::t_ca5168be18e99a 10-11,15,19,22,28,31,38,138
+snippets/sdk-install.mdx
+  s_6680fb286a0016::t_2f781d581b7a5c 2,7,10,16,19,24,47,50,55,100,105,170,173,215,218,284,289,336,339,342
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d5e0ab9b5ef2675849d4a409fdf61a20c598936d",
+  "prompts": {},
+  "sessions": {
+    "s_6680fb286a0016": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d250284d-db19-4f50-8666-61be3577f87e",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Arnab Ghosh <arnabcare21@gmail.com>"
+    }
+  }
+}
