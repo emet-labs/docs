@@ -1,24 +1,22 @@
 <Note>
-No Probe SDK is on a public package registry yet. Each SDK has a public source mirror on GitHub under the MPL-2.0 licence. The commands below use the mirror. Replace `http://127.0.0.1:8080` with the address of your periphery and `shop-payment` with a source handle in your [source registry](/sentinel/connect-a-probe#register-a-source).
+Version 0.2.1 of every Probe SDK is on a public package repository at Cloudsmith. The commands below install it through `pkg.emetlabs.ai`, which needs no account and no token. Each SDK also has a public source mirror on GitHub under the MPL-2.0 licence. Replace `http://127.0.0.1:8080` with the address of your periphery and `shop-payment` with a source handle in your [source registry](/sentinel/connect-a-probe#register-a-source).
 </Note>
 
 <Tabs>
   <Tab title="TypeScript">
-    Needs Node.js 24.12 or later. The mirror has no release tag, so you build from `main`. Bun builds the package. `npm pack` makes a tarball that any Node project installs.
+    Needs Node.js 24.12 or later. Point the `@sentinel` scope at the Emet Labs registry in your project's `.npmrc`.
 
-    ```sh
-    git clone https://github.com/emet-labs/sentinel-probe-ts.git
-    cd sentinel-probe-ts
-    bun install --frozen-lockfile
-    bun run build
-    npm pack
+    ```ini
+    @sentinel:registry=https://pkg.emetlabs.ai/npm/
     ```
 
-    In your project, install the tarball.
+    Then install the package.
 
     ```sh
-    npm install /path/to/sentinel-probe-ts/sentinel-probe-sdk-0.2.0.tgz
+    npm install @sentinel/probe-sdk@0.2.1
     ```
+
+    Package: [Cloudsmith `probe-sdk-typescript`](https://app.cloudsmith.com/distribution/emetlabs/r/probe-sdk-typescript). Source: [`emet-labs/sentinel-probe-ts`](https://github.com/emet-labs/sentinel-probe-ts) and its [v0.2.1 release](https://github.com/emet-labs/sentinel-probe-ts/releases/tag/v0.2.1).
 
     Send your first Event.
 
@@ -41,10 +39,20 @@ No Probe SDK is on a public package registry yet. Each SDK has a public source m
     Full reference: [TypeScript SDK](/sentinel/sdk/typescript).
   </Tab>
   <Tab title="Go">
-    Needs Go 1.25 or later. The module path is the mirror URL, so `go get` works without a registry.
+    Needs Go 1.25 or later. Set `GOPROXY` to the Emet Labs proxy, then fall back to the public Go proxy for the dependencies. The SDK module is not in the public checksum database, so `GONOSUMDB` skips the check for that one module.
 
     ```sh
-    go get github.com/emet-labs/sentinel-probe-go@v0.2.0
+    export GOPROXY=https://pkg.emetlabs.ai/go/,https://proxy.golang.org
+    export GONOSUMDB=github.com/emet-labs/sentinel-probe-go
+    go get github.com/emet-labs/sentinel-probe-go@v0.2.1
+    ```
+
+    Package: [Cloudsmith `probe-sdk-go`](https://app.cloudsmith.com/distribution/emetlabs/r/probe-sdk-go). Source: [`emet-labs/sentinel-probe-go`](https://github.com/emet-labs/sentinel-probe-go) and its [v0.2.1 release](https://github.com/emet-labs/sentinel-probe-go/releases/tag/v0.2.1).
+
+    As an alternative, `go get` also works straight from the mirror, because the module path is the mirror URL.
+
+    ```sh
+    GONOSUMDB=github.com/emet-labs/sentinel-probe-go go get github.com/emet-labs/sentinel-probe-go@v0.2.1
     ```
 
     Send your first Event.
@@ -86,11 +94,15 @@ No Probe SDK is on a public package registry yet. Each SDK has a public source m
     Full reference: [Go SDK](/sentinel/sdk/go).
   </Tab>
   <Tab title="Python">
-    Needs Python 3.9 or later. `pip` installs the tagged release straight from the mirror.
+    Needs Python 3.9 or later. The Emet Labs index replaces PyPI for one command, so install the SDK alone. Then install its dependencies from PyPI.
 
     ```sh
-    pip install "git+https://github.com/emet-labs/sentinel-probe-python.git@v0.2.0"
+    pip install --no-deps --index-url https://pkg.emetlabs.ai/python/simple/ "sentinel-probe-sdk==0.2.1"
+    python -c "from importlib.metadata import requires; print('\n'.join(r for r in requires('sentinel-probe-sdk') if 'extra ==' not in r))" > requirements.txt
+    pip install -r requirements.txt
     ```
+
+    Package: [Cloudsmith `probe-sdk-python`](https://app.cloudsmith.com/distribution/emetlabs/r/probe-sdk-python). Source: [`emet-labs/sentinel-probe-python`](https://github.com/emet-labs/sentinel-probe-python) and its [v0.2.1 release](https://github.com/emet-labs/sentinel-probe-python/releases/tag/v0.2.1).
 
     Send your first Event.
 
@@ -143,19 +155,22 @@ No Probe SDK is on a public package registry yet. Each SDK has a public source m
     Full reference: [Python SDK](/sentinel/sdk/python).
   </Tab>
   <Tab title="JVM (Kotlin)">
-    Needs JDK 21 or later. Build the library from the tagged mirror and publish it to your local Maven repository.
-
-    ```sh
-    git clone --branch v0.2.0 https://github.com/emet-labs/sentinel-probe-jvm.git
-    cd sentinel-probe-jvm
-    ./gradlew publishToMavenLocal
-    ```
-
-    In your Gradle build, add `mavenLocal()` to the repositories. Then add the dependency.
+    Needs JDK 21 or later. In your Gradle build, add the Emet Labs repository next to `mavenCentral()`.
 
     ```kotlin
-    implementation("dev.emet.sentinel:sentinel-probe-sdk-jvm:0.2.0")
+    repositories {
+        mavenCentral()
+        maven { url = uri("https://pkg.emetlabs.ai/maven/") }
+    }
     ```
+
+    Then add the dependency.
+
+    ```kotlin
+    implementation("dev.emet.sentinel:sentinel-probe-sdk-jvm:0.2.1")
+    ```
+
+    Package: [Cloudsmith `probe-sdk-jvm`](https://app.cloudsmith.com/distribution/emetlabs/r/probe-sdk-jvm). Source: [`emet-labs/sentinel-probe-jvm`](https://github.com/emet-labs/sentinel-probe-jvm) and its [v0.2.1 release](https://github.com/emet-labs/sentinel-probe-jvm/releases/tag/v0.2.1).
 
     Send your first Event.
 
@@ -193,12 +208,14 @@ No Probe SDK is on a public package registry yet. Each SDK has a public source m
     Full reference: [JVM SDK](/sentinel/sdk/jvm).
   </Tab>
   <Tab title=".NET">
-    Needs the .NET 10 SDK. Clone the tagged mirror, then reference the project from your application.
+    Needs the .NET 10 SDK. Add the Emet Labs NuGet source, then add the package.
 
     ```sh
-    git clone --branch v0.2.0 https://github.com/emet-labs/sentinel-probe-dotnet.git
-    dotnet add reference sentinel-probe-dotnet/src/Sentinel.Probe.Sdk/Sentinel.Probe.Sdk.csproj
+    dotnet nuget add source https://pkg.emetlabs.ai/nuget/v3/index.json --name emetlabs
+    dotnet add package Sentinel.Probe.Sdk --version 0.2.1
     ```
+
+    Package: [Cloudsmith `probe-sdk-dotnet`](https://app.cloudsmith.com/distribution/emetlabs/r/probe-sdk-dotnet). Source: [`emet-labs/sentinel-probe-dotnet`](https://github.com/emet-labs/sentinel-probe-dotnet) and its [v0.2.1 release](https://github.com/emet-labs/sentinel-probe-dotnet/releases/tag/v0.2.1).
 
     Send your first Event.
 
@@ -236,17 +253,40 @@ No Probe SDK is on a public package registry yet. Each SDK has a public source m
     Full reference: [.NET SDK](/sentinel/sdk/dotnet).
   </Tab>
   <Tab title="Elixir">
-    Needs Elixir 1.16 or later on Erlang/OTP 28. Add the tagged mirror as a Git dependency in `mix.exs`.
+    Needs Elixir 1.16 or later on Erlang/OTP 28. Hex checks signed registry data against the public key of the repository. Fetch the key, then check its fingerprint before you trust it.
+
+    ```sh
+    curl -fsS https://pkg.emetlabs.ai/hex/public_key -o public_key.pem
+    openssl pkey -pubin -in public_key.pem -outform DER | openssl dgst -sha256
+    ```
+
+    The SHA-256 digest must be:
+
+    ```text
+    996b507d15e90489eeaf23a268e0acdd73f9e3512cfeb07e0aeff120ca457b23
+    ```
+
+    <Warning>
+    Compare the digest with the value on this page, not with a value from the same server. The proxy is in the delivery path of the key. If the digest differs, stop and do not add the repository.
+    </Warning>
+
+    Add the repository. The name must be exactly `probe-sdk-elixir`, because the signed data names the repository and the Hex client checks the name.
+
+    ```sh
+    mix hex.repo add probe-sdk-elixir https://pkg.emetlabs.ai/hex --public-key public_key.pem
+    ```
+
+    Then add the dependency in `mix.exs`.
 
     ```elixir
     def deps do
       [
-        {:sentinel_probe_sdk,
-         git: "https://github.com/emet-labs/sentinel-probe-elixir.git",
-         tag: "v0.2.0"}
+        {:sentinel_probe_sdk, "== 0.2.1", repo: "probe-sdk-elixir"}
       ]
     end
     ```
+
+    Package: [Cloudsmith `probe-sdk-elixir`](https://app.cloudsmith.com/distribution/emetlabs/r/probe-sdk-elixir). Source: [`emet-labs/sentinel-probe-elixir`](https://github.com/emet-labs/sentinel-probe-elixir) and its [v0.2.1 release](https://github.com/emet-labs/sentinel-probe-elixir/releases/tag/v0.2.1).
 
     Send your first Event. Register the processor configuration with your OpenTelemetry provider first.
 
@@ -286,11 +326,20 @@ No Probe SDK is on a public package registry yet. Each SDK has a public source m
     Full reference: [Elixir SDK](/sentinel/sdk/elixir).
   </Tab>
   <Tab title="Rust">
-    Needs Rust 1.96 or later. Add the tagged mirror as a Git dependency.
+    Needs Rust 1.96 or later. Register the Emet Labs registry in `.cargo/config.toml`.
 
-    ```sh
-    cargo add sentinel-probe-sdk --git https://github.com/emet-labs/sentinel-probe-rust --tag v0.2.0
+    ```toml
+    [registries.emetlabs-probe-sdk-rust]
+    index = "sparse+https://pkg.emetlabs.ai/cargo/"
     ```
+
+    Then add the dependency in `Cargo.toml`.
+
+    ```toml
+    sentinel-probe-sdk = { version = "=0.2.1", registry = "emetlabs-probe-sdk-rust" }
+    ```
+
+    Package: [Cloudsmith `probe-sdk-rust`](https://app.cloudsmith.com/distribution/emetlabs/r/probe-sdk-rust). Source: [`emet-labs/sentinel-probe-rust`](https://github.com/emet-labs/sentinel-probe-rust) and its [v0.2.1 release](https://github.com/emet-labs/sentinel-probe-rust/releases/tag/v0.2.1).
 
     Send your first Event. The span name is the Event kind.
 
@@ -347,4 +396,4 @@ No Probe SDK is on a public package registry yet. Each SDK has a public source m
 
 If your Sentinel requires [API tokens](/sentinel/api-tokens), give each Probe its token. Every SDK page has an **Authenticate** section. To keep Verdicts across a restart, see [Restart a Probe](/sentinel/restart-a-probe).
 
-Sentinel can also build candidate packages for private Cloudsmith repositories. These repositories need an entitlement token from Emet Labs. They are not a public registry.
+Sentinel's release process also stages candidate packages in private Cloudsmith repositories before it promotes them. You do not need them. Install the packages above.

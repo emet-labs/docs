@@ -8,24 +8,48 @@ For the rules that all SDKs share, see [Probe SDKs](/sentinel/sdk/index).
 | Item | Value |
 | --- | --- |
 | Package name | `:sentinel_probe_sdk` |
-| Version | 0.2.0 |
+| Version | 0.2.1 |
 | Runtime | Elixir 1.16 or later, Erlang/OTP 28 |
 | Built on | OpenTelemetry Erlang SDK, `finch`, `protobuf` |
-| Source | `emet-labs/sentinel-probe-elixir` on GitHub |
+| Package | [Cloudsmith `probe-sdk-elixir`](https://app.cloudsmith.com/distribution/emetlabs/r/probe-sdk-elixir) |
+| Source | [`emet-labs/sentinel-probe-elixir`](https://github.com/emet-labs/sentinel-probe-elixir), [v0.2.1 release](https://github.com/emet-labs/sentinel-probe-elixir/releases/tag/v0.2.1) |
 
 ## Install
 
-The package is not on Hex. Use the public mirror as a Git dependency. The mirror carries the generated protobuf modules.
+Install the package from the Emet Labs Hex repository. No account or token is needed. Hex checks signed registry data against the public key of the repository. Fetch the key, then check its fingerprint before you trust it.
+
+```sh
+curl -fsS https://pkg.emetlabs.ai/hex/public_key -o public_key.pem
+openssl pkey -pubin -in public_key.pem -outform DER | openssl dgst -sha256
+```
+
+The SHA-256 digest must be:
+
+```text
+996b507d15e90489eeaf23a268e0acdd73f9e3512cfeb07e0aeff120ca457b23
+```
+
+<Warning>
+Compare the digest with the value on this page, not with a value from the same server. The proxy is in the delivery path of the key. If the digest differs, stop and do not add the repository.
+</Warning>
+
+Add the repository. The name must be exactly `probe-sdk-elixir`, because the signed data names the repository and the Hex client checks the name. The proxy does not change the signed data, so the signature check still works through it.
+
+```sh
+mix hex.repo add probe-sdk-elixir https://pkg.emetlabs.ai/hex --public-key public_key.pem
+```
+
+Then add the dependency in `mix.exs`.
 
 ```elixir
 def deps do
   [
-    {:sentinel_probe_sdk,
-     git: "https://github.com/emet-labs/sentinel-probe-elixir.git",
-     tag: "v0.2.0"}
+    {:sentinel_probe_sdk, "== 0.2.1", repo: "probe-sdk-elixir"}
   ]
 end
 ```
+
+Package: [Cloudsmith `probe-sdk-elixir`](https://app.cloudsmith.com/distribution/emetlabs/r/probe-sdk-elixir). Source: [`emet-labs/sentinel-probe-elixir`](https://github.com/emet-labs/sentinel-probe-elixir) and its [v0.2.1 release](https://github.com/emet-labs/sentinel-probe-elixir/releases/tag/v0.2.1).
 
 ## How the SDK is organized
 

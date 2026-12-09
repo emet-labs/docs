@@ -8,23 +8,31 @@ For the rules that all SDKs share, see [Probe SDKs](/sentinel/sdk/index).
 | Item | Value |
 | --- | --- |
 | Package name | `Sentinel.Probe.Sdk` |
-| Version | 0.2.0 |
+| Version | 0.2.1 |
 | Runtime | .NET 10 (`net10.0`) |
 | Built on | `System.Diagnostics.Activity`, OpenTelemetry .NET 1.17.0, `Google.Protobuf` 3.33.4 |
-| Source | `emet-labs/sentinel-probe-dotnet` on GitHub |
+| Package | [Cloudsmith `probe-sdk-dotnet`](https://app.cloudsmith.com/distribution/emetlabs/r/probe-sdk-dotnet) |
+| Source | [`emet-labs/sentinel-probe-dotnet`](https://github.com/emet-labs/sentinel-probe-dotnet), [v0.2.1 release](https://github.com/emet-labs/sentinel-probe-dotnet/releases/tag/v0.2.1) |
 
 ## Install
 
-The package is not on NuGet. Build it from the public mirror. The mirror carries the generated protobuf types and the lock files.
+Install the package from the Emet Labs NuGet source. No account or token is needed.
 
 ```sh
-git clone --branch v0.2.0 https://github.com/emet-labs/sentinel-probe-dotnet.git
+dotnet nuget add source https://pkg.emetlabs.ai/nuget/v3/index.json --name emetlabs
+dotnet add package Sentinel.Probe.Sdk --version 0.2.1
+```
+
+Package: [Cloudsmith `probe-sdk-dotnet`](https://app.cloudsmith.com/distribution/emetlabs/r/probe-sdk-dotnet). Source: [`emet-labs/sentinel-probe-dotnet`](https://github.com/emet-labs/sentinel-probe-dotnet) and its [v0.2.1 release](https://github.com/emet-labs/sentinel-probe-dotnet/releases/tag/v0.2.1).
+
+To build the package yourself, clone the tagged mirror. The mirror carries the generated protobuf types and the lock files.
+
+```sh
+git clone --branch v0.2.1 https://github.com/emet-labs/sentinel-probe-dotnet.git
 cd sentinel-probe-dotnet
 dotnet restore --locked-mode Sentinel.Probe.Sdk.sln
 dotnet build --no-restore Sentinel.Probe.Sdk.sln
 ```
-
-Then reference the built project or assembly from your application.
 
 ## Set up a Probe
 

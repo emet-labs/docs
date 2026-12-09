@@ -8,19 +8,24 @@ For the rules that all SDKs share, see [Probe SDKs](/sentinel/sdk/index).
 | Item | Value |
 | --- | --- |
 | Package name | `sentinel-probe-sdk` |
-| Version | 0.2.0 |
+| Version | 0.2.1 |
 | Runtime | Python 3.9 or later |
 | Built on | OpenTelemetry Python SDK, `httpx`, `protobuf` |
 | Import name | `sentinel_probe_sdk` |
-| Source | `emet-labs/sentinel-probe-python` on GitHub |
+| Package | [Cloudsmith `probe-sdk-python`](https://app.cloudsmith.com/distribution/emetlabs/r/probe-sdk-python) |
+| Source | [`emet-labs/sentinel-probe-python`](https://github.com/emet-labs/sentinel-probe-python), [v0.2.1 release](https://github.com/emet-labs/sentinel-probe-python/releases/tag/v0.2.1) |
 
 ## Install
 
-The package is not on PyPI. Install it from the public mirror. The mirror carries the generated protobuf modules.
+Install the package from the Emet Labs index. The index replaces PyPI for that command, so install the SDK alone. Then install its dependencies from PyPI. This order stops a package of the same name on another index from replacing a dependency.
 
 ```sh
-pip install "git+https://github.com/emet-labs/sentinel-probe-python.git@v0.2.0"
+pip install --no-deps --index-url https://pkg.emetlabs.ai/python/simple/ "sentinel-probe-sdk==0.2.1"
+python -c "from importlib.metadata import requires; print('\n'.join(r for r in requires('sentinel-probe-sdk') if 'extra ==' not in r))" > requirements.txt
+pip install -r requirements.txt
 ```
+
+Package: [Cloudsmith `probe-sdk-python`](https://app.cloudsmith.com/distribution/emetlabs/r/probe-sdk-python). Source: [`emet-labs/sentinel-probe-python`](https://github.com/emet-labs/sentinel-probe-python) and its [v0.2.1 release](https://github.com/emet-labs/sentinel-probe-python/releases/tag/v0.2.1).
 
 The wheel carries the generated `sentinel` namespace package, so no import path change is needed.
 

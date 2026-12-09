@@ -8,18 +8,28 @@ For the rules that all SDKs share, see [Probe SDKs](/sentinel/sdk/index).
 | Item | Value |
 | --- | --- |
 | Crate | `sentinel-probe-sdk` |
-| Version | 0.2.0 |
+| Version | 0.2.1 |
 | Runtime | Rust 1.96 or later, edition 2021 |
 | Built on | `opentelemetry` and `opentelemetry_sdk` 0.33.1, `ureq` 3.4.2, `tiny_http` |
-| Source | `emet-labs/sentinel-probe-rust` on GitHub |
+| Package | [Cloudsmith `probe-sdk-rust`](https://app.cloudsmith.com/distribution/emetlabs/r/probe-sdk-rust) |
+| Source | [`emet-labs/sentinel-probe-rust`](https://github.com/emet-labs/sentinel-probe-rust), [v0.2.1 release](https://github.com/emet-labs/sentinel-probe-rust/releases/tag/v0.2.1) |
 
 ## Install
 
-The crate is not on crates.io. Add it from the public mirror. The mirror carries the generated protobuf types.
+Install the crate from the Emet Labs registry. No account or token is needed. Register the registry in `.cargo/config.toml`.
 
-```sh
-cargo add sentinel-probe-sdk --git https://github.com/emet-labs/sentinel-probe-rust --tag v0.2.0
+```toml
+[registries.emetlabs-probe-sdk-rust]
+index = "sparse+https://pkg.emetlabs.ai/cargo/"
 ```
+
+Then add the dependency in `Cargo.toml`.
+
+```toml
+sentinel-probe-sdk = { version = "=0.2.1", registry = "emetlabs-probe-sdk-rust" }
+```
+
+Package: [Cloudsmith `probe-sdk-rust`](https://app.cloudsmith.com/distribution/emetlabs/r/probe-sdk-rust). Source: [`emet-labs/sentinel-probe-rust`](https://github.com/emet-labs/sentinel-probe-rust) and its [v0.2.1 release](https://github.com/emet-labs/sentinel-probe-rust/releases/tag/v0.2.1).
 
 Two optional features exist. The `http` feature adds a carrier for `http::HeaderMap`. The `tls` feature enables HTTPS endpoints. Both are off by default.
 
