@@ -1,0 +1,111 @@
+---
+title: "Run on NixOS"
+description: "Install Sentinel with the NixOS module. It sets up Postgres, ordered migrations, and hardened systemd units."
+---
+
+This guide shows how to run Sentinel on NixOS with the `services.sentinel` module. The module runs the migration job before the server and applies systemd hardening.
+
+Sentinel publishes no signed release package yet. You build the package from the Sentinel repository. The module needs a built `sentinel` package that holds `sentinel-periphery` and `sentinel-migrate`.
+
+## Enable the service
+
+In your NixOS configuration, import `nixosModules.default` and set the package.
+
+```nix
+{
+  services.sentinel = {
+    enable = true;
+    package = sentinel.packages.x86_64-linux.sentinel;
+  };
+}
+```
+
+By default the module creates a local Postgres database and a role named `sentinel`. The server listens on `127.0.0.1:8080` without authentication. The migration unit must succeed before the server starts.
+
+## Settings
+
+| Option | Meaning | Default |
+| --- | --- | --- |
+| `services.sentinel.listenAddress` | The address to bind. | `127.0.0.1` |
+| `services.sentinel.port` | The port for the API and dashboard. | `8080` |
+| `services.sentinel.apiTokensFile` | An absolute path outside `/nix/store` to the [API token file](/sentinel/api-tokens). | unset |
+| `services.sentinel.sources` | The [source registry](/sentinel/connect-a-probe#register-a-source), as a Nix attribute set. | empty |
+| `services.sentinel.database.createLocally` | Create a local database and role. | `true` |
+| `services.sentinel.database.host`, `port`, `name`, `user` | The connection to an external Postgres. | socket `/run/postgresql`, 5432, `sentinel`, `sentinel` |
+| `services.sentinel.database.passwordFile` | An absolute path outside `/nix/store` to the database password. | unset |
+
+A listen address that is not loopback needs `apiTokensFile` and a non-empty `sources`. The module refuses any other configuration.
+
+The module has no option for sign-in. To add [sign-in](/sentinel/sign-in), use the Compose stack. See [Run with Docker Compose](/sentinel/run-with-compose).
+
+## Register sources
+
+Each entry in `sources` is one handle. Every field is required.
+
+```nix
+services.sentinel.sources = {
+  shop-payment = {
+    monitoredApplicationId = "shop-payment";
+    sourceId = "sagashop-probe";
+    tier = "anchor";
+    capabilities = [ "causal_edges" "completeness_signals" ];
+    topologyId = "sagashop-live";
+  };
+};
+```
+
+With an empty `sources`, the server admits only its five built-in demo handles.
+
+## Use an external Postgres
+
+```nix
+services.sentinel.database = {
+  createLocally = false;
+  host = "db.internal";
+  name = "sentinel";
+  user = "sentinel";
+  passwordFile = "/run/secrets/sentinel-postgres-password";
+};
+```
+
+systemd loads the password file as a credential. Do not put the password in a Nix configuration or in a command-line URL.
+
+## Check the service
+
+```sh
+journalctl -u sentinel-migrate
+journalctl -u sentinel
+curl --fail http://127.0.0.1:8080/readyz
+```
+
+The unit is `Type=notify`. It becomes active after the replay of retained evidence ends. `TimeoutStartSec` is `300s` by default. A large retained corpus can need a higher value.
+
+## Upgrade
+
+1. Stop the service and back up the database.
+
+   ```sh
+   sudo systemctl stop sentinel.service
+   sudo -u postgres pg_dump --format=custom sentinel > sentinel-before-upgrade.dump
+   ```
+
+2. Switch to the new generation. Then run the migrations and start the service.
+
+   ```sh
+   sudo nixos-rebuild switch --flake /path/to/flake#host
+   sudo systemctl start sentinel-migrate.service
+   sudo systemctl start sentinel.service
+   ```
+
+Migrations move forward only. To go back, restore the matching database backup.
+
+The server exits with status 78 and does not restart in these cases: the migration was skipped, the database is newer than the package, or the token file is invalid for a non-loopback bind. `journalctl -u sentinel` shows the cause.
+
+## When Postgres goes away
+
+Sentinel does not reconnect in-process. While the store is down, `/readyz` answers 503 `store_not_ready`. A watchdog exits the process after the store has been unavailable for `SENTINEL_STORE_OUTAGE_EXIT_MS`. The default is 30000. The unit restarts, connects again, and rebuilds the served Verdicts.
+
+## Limits
+
+- Periphery serves plain HTTP. Put a TLS proxy in front of it.
+- No signed package or public binary cache exists yet.

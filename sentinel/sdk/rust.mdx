@@ -108,6 +108,10 @@ Other settings:
 - `ReceiverOptions` takes `addr` (default `127.0.0.1:0`), `filter_store`, `on_verdict`, and `on_decision`. For a container, bind `0.0.0.0:4319`.
 - `FilterStore::persisted(path)` keeps the held Filter in a file. `FilterStore::new(initial)` keeps it in memory.
 
+## Restart
+
+To keep Verdicts across a restart, carry the sealed Sequence Epoch into the next run. See [Restart a Probe](/sentinel/restart-a-probe).
+
 ## Authenticate
 
 If Sentinel requires [API tokens](/sentinel/api-tokens), give the Probe its token. Read it from a secret store or an environment variable.

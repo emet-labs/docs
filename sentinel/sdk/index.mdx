@@ -3,13 +3,24 @@ title: "Probe SDKs"
 description: "What every Probe SDK does the same way, and a comparison of the seven SDKs."
 ---
 
+import SdkCards from "/snippets/sdk-cards.mdx";
+import SdkInstall from "/snippets/sdk-install.mdx";
+
 A Probe SDK puts a Probe in your application. Seven SDKs exist. They share one wire contract and one set of rules. A deployment of mixed languages therefore produces evidence that Sentinel can compare.
 
 The wire is OTLP/HTTP with protobuf bodies. A Probe sends ended spans to `POST /v1/traces` and completeness heartbeats to `POST /v1/logs`. Both requests carry the `x-sentinel-source-handle` header. Sentinel sends Event Filters and Verdicts back to the Probe as OTLP logs.
 
+## Set up a Probe
+
+<SdkCards />
+
+<SdkInstall />
+
 ## Install status
 
-No SDK is on a public package registry. Each SDK has a public source mirror under the MPL-2.0 licence, so you can read every line that runs in your process. Build from the mirror.
+No SDK is on a public package registry. Each SDK has a public source mirror under the MPL-2.0 licence, so you can read every line that runs in your process. Install from the mirror. The mirrors of the Go, Python, JVM, .NET, Elixir, and Rust SDKs carry the tag `v0.2.0`. The TypeScript mirror has no tag, so you build from `main`.
+
+The sealed-epoch helpers for [restarts](/sentinel/restart-a-probe) are on `main`. They are not in `v0.2.0`.
 
 | SDK | Package name | Version | Runtime | Source |
 | --- | --- | --- | --- | --- |
@@ -23,7 +34,7 @@ No SDK is on a public package registry. Each SDK has a public source mirror unde
 
 The package names come from each SDK's manifest. The source mirrors are on GitHub under the `emet-labs` organization. The mirrors carry the generated protobuf types, so a bare clone builds. The Sentinel server is closed source.
 
-Sentinel's release process can build candidate packages for private Cloudsmith repositories. These repositories need an entitlement token. They are not a public registry.
+Sentinel's release process can build candidate packages for private Cloudsmith repositories, one for each language. These repositories need an entitlement token. They are not a public registry, and promotion to a production repository is not automated yet.
 
 ## What every Probe does
 

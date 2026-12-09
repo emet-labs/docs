@@ -1,0 +1,62 @@
+---
+title: "Restart a Probe"
+description: "Keep Verdicts working across a Probe restart by carrying the sealed Sequence Epoch into the next run."
+---
+
+This guide shows how to restart a Probe so that Sentinel still judges work that spans the restart. You store the sealed Sequence Epoch of the old run. The new run names it as its predecessor.
+
+## How a restart works
+
+Every Event carries a slot. A slot is a Sequence Epoch and a sequence number. A source has one epoch at a time.
+
+An epoch closes when a completeness heartbeat reports `complete_through` equal to `last_emitted`. The Probe then seals the epoch. The next Event opens a new epoch.
+
+A new epoch can name the sealed epoch as its predecessor. Sentinel then reads the two epochs as one chain. A chain with no gap needs no manual re-arm, and a Verdict can span the restart.
+
+<Note>
+The sealed-epoch helpers are on the `main` branch of each SDK mirror. They are not in the `v0.2.0` tag. To use them, build from `main`. See [Probe SDKs](/sentinel/sdk/index).
+</Note>
+
+## Restart cleanly
+
+1. On shutdown, flush the exports first. Then send the final heartbeat.
+2. Check that Sentinel accepted the closing report.
+3. Write the sealed epoch to a file on storage that outlives the process.
+4. At the next start, read the file. Pass its value to the sequence allocator as the previous epoch.
+
+Use one file for each source and each process. The read removes the file, so one run claims one predecessor.
+
+| SDK | What you use |
+| --- | --- |
+| TypeScript | Set `epochStateFile` in `createSentinelProbe`. The SDK does the four steps. |
+| Go | `otlp.TakeSealedEpoch` and `otlp.SaveSealedEpoch`. Pass the result of the first as `PreviousEpoch` in `emission.SequenceOptions`. |
+| Python | `take_sealed_epoch` and `save_sealed_epoch`. |
+| JVM | `EpochStateFile.take` and `EpochStateFile.save`. |
+| .NET | `EpochStateFile.Take` and `EpochStateFile.Save`. |
+| Elixir | `Sentinel.Probe.SDK.Otlp.EpochState.take/1` and `save/3`. |
+| Rust | No helper. Store the epoch yourself. Pass it as `SequenceOptions::previous_epoch`. |
+
+The helper writes the file only when the closing report was accepted and every slot was exported. After an unclean exit, no file exists. The next run then claims no predecessor.
+
+## After a crash
+
+A crash leaves no sealed epoch. The new epoch names no predecessor, so the chain has a gap.
+
+- Events before the crash are still judged on their own evidence.
+- A Binding that spans the restart stays `Inconclusive`.
+- Verdicts stay `Provisional` until you restamp the activation barrier with `POST /v1/filters/rearm-activation`.
+
+See [API reference](/sentinel/reference/api) for the route.
+
+## Reset the store
+
+If you reset the Sentinel store, delete the stored epoch files too. A stored epoch that the new store does not know breaks the chain.
+
+## If the clock steps backward
+
+By default the first epoch is the clock time in Unix milliseconds. A restart needs a strictly greater epoch. If your clock can step backward, pass the last epoch as the previous epoch. Without it, Sentinel refuses the regressed epoch with HTTP 409 `non_monotonic_refused`.
+
+## Related
+
+- [Probe SDKs](/sentinel/sdk/index) for the rules that every SDK shares.
+- [Troubleshoot an Inconclusive Verdict](/sentinel/troubleshoot-inconclusive) if a Verdict stays `Inconclusive` after a restart.

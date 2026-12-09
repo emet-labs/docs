@@ -1,0 +1,67 @@
+---
+title: "Read and export Verdicts"
+description: "Page through Verdicts over the HTTP API, read their revisions and witnesses, and receive Verdicts in your Probe. Lists what Sentinel does not export yet."
+---
+
+This guide shows the ways to get Verdicts out of Sentinel today. All of them use the HTTP API of periphery or the log receiver of your Probe.
+
+## Page through Verdicts
+
+`GET /v1/verdicts` returns the latest revision of each Verdict. A page holds at most 500 items. Follow `next_cursor` until it is null.
+
+```sh
+url=http://127.0.0.1:8080/v1/verdicts
+cursor=""
+while :; do
+  page="$(curl -sG -H "authorization: Bearer $token" \
+    ${cursor:+--data-urlencode "cursor=$cursor"} "$url")"
+  printf '%s\n' "$page" | jq -c '.items[]'
+  cursor="$(printf '%s' "$page" | jq -r '.next_cursor // empty')"
+  [ -z "$cursor" ] && break
+done
+```
+
+Leave out the `authorization` header if your installation has no [API tokens](/sentinel/api-tokens). The token needs a role that can read Verdicts, such as `investigator`.
+
+Keep these rules in mind.
+
+- A page can hold fewer items, or none, while `next_cursor` is not null. Keep following the cursor.
+- A walk visits every Verdict recorded before it began. A Verdict first recorded during the walk can be missed.
+- Add `specification_id` to read one Specification. Use the same value on every page of the walk.
+- An empty list with a null `next_cursor` means that no Verdict matches. It is not a `Satisfy`.
+
+The response also has `not_evaluable`. It lists published Specifications that have no Evidence Window. Each is `Inconclusive`.
+
+## Read the evidence behind a Verdict
+
+Percent-encode the Verdict id in every path.
+
+| Route | What it returns |
+| --- | --- |
+| `GET /v1/verdicts/{id}` | The latest revision and its Assurance Envelope. |
+| `GET /v1/verdicts/{id}/revisions` | Every revision of the Verdict. |
+| `GET /v1/verdicts/{id}/witness` | The witness graph, in pages. |
+| `GET /v1/verdicts/{id}/witness/events` | Named witness Events. An Event that periphery cannot show appears with its status. |
+
+Store the envelope with the Verdict. The envelope names the sources, gaps, Watermarks, and Filter epochs that the Verdict rests on. Without it, an exported `Satisfy` loses its evidence.
+
+## Receive Verdicts in a Probe
+
+Periphery pushes Verdicts and Event Filters to a Probe as OTLP logs. Set `SENTINEL_PROBE_LOG_URL`, or `probe_log_url` in a source registry entry. Each Probe SDK runs a log receiver that accepts them. See [Connect a Probe](/sentinel/connect-a-probe#receive-the-event-filter).
+
+The receiver has no authentication. Bind it only on a network that Sentinel can reach and others cannot.
+
+## Not available yet
+
+Periphery does not serve these today.
+
+- Prometheus metrics of Verdicts.
+- Webhooks for Verdict changes.
+- OTLP log export of Verdicts to a collector.
+
+Use the paging loop above and your own scheduler until they exist.
+
+## Related
+
+- [API reference](/sentinel/reference/api) for every route and error kind.
+- [Troubleshoot an Inconclusive Verdict](/sentinel/troubleshoot-inconclusive).

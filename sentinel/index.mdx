@@ -3,7 +3,20 @@ title: "Overview"
 description: "What Sentinel is, who it is for, and the rule that missing evidence is never a pass."
 ---
 
+import SdkCards from "/snippets/sdk-cards.mdx";
+import SdkInstall from "/snippets/sdk-install.mdx";
+
 Sentinel checks what your systems did against Specifications that you write and review. It reports a Verdict and the evidence behind the Verdict.
+
+## Set up a Probe
+
+A Probe sends Events from your application to Sentinel. Choose your language.
+
+<SdkCards />
+
+<SdkInstall />
+
+## Why Sentinel
 
 Many AI agents and automated jobs act across several applications. Each application logs only its own part. No single log shows the full sequence. Sentinel joins the parts and checks the sequence.
 
@@ -37,8 +50,8 @@ Each Verdict links to its Assurance Envelope. The Assurance Envelope lists the s
 Read this list before you plan a rollout.
 
 - Sentinel detects. It does not block. Every Specification runs in Shadow.
-- You run Sentinel yourself. It ships as a self-hosted server. You build it from the repository.
-- Probes and scripts authenticate with [API tokens](/sentinel/api-tokens). People [sign in](/sentinel/sign-in) through your OpenID Connect provider and act within their roles.
+- You run Sentinel yourself. It ships as a self-hosted server. You build it from the repository. You can run it with [Docker Compose](/sentinel/run-with-compose) or on [NixOS](/sentinel/run-on-nixos).
+- Probes and scripts authenticate with [API tokens](/sentinel/api-tokens). People [sign in](/sentinel/sign-in) through your OpenID Connect provider and act within their roles. See [Authentication and roles](/sentinel/authentication).
 - Without tokens or sign-in, the server listens on loopback only. It serves plain HTTP, so put a TLS proxy in front of it.
 - You register sources in a JSON file. No HTTP route registers a source.
 - Seven Probe SDKs have public source under the MPL-2.0 licence. No SDK is on a public package registry yet. See [Probe SDKs](/sentinel/sdk/index).
@@ -67,6 +80,18 @@ Read this list before you plan a rollout.
   </Card>
   <Card title="Probe SDKs" icon="code" href="/sentinel/sdk/index">
     One reference page for each of the seven SDKs.
+  </Card>
+  <Card title="Restart a Probe" icon="rotate-right" href="/sentinel/restart-a-probe">
+    Keep Verdicts working across a Probe restart.
+  </Card>
+  <Card title="Troubleshoot Inconclusive" icon="magnifying-glass" href="/sentinel/troubleshoot-inconclusive">
+    Read the reason on a Verdict and fix what is missing.
+  </Card>
+  <Card title="Read and export Verdicts" icon="file-export" href="/sentinel/export-verdicts">
+    Page through Verdicts and read their evidence.
+  </Card>
+  <Card title="Run on NixOS" icon="server" href="/sentinel/run-on-nixos">
+    Install with the NixOS module.
   </Card>
   <Card title="Dashboard" icon="gauge" href="/sentinel/dashboard">
     Run the local dashboard and navigate it with the command palette.

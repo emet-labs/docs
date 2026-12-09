@@ -125,6 +125,8 @@ You configure periphery with environment variables and one flag.
 | `SENTINEL_LIVENESS_ACTIVE_MAX_SILENCE_MS` | The Liveness Floor for an active source, in milliseconds. | 60 seconds |
 | `SENTINEL_LIVENESS_IDLE_MAX_SILENCE_MS` | The Liveness Floor for an idle source. It must not be below the active floor. | 15 minutes |
 | `SENTINEL_LIVENESS_TICK_MS` | How often periphery re-checks source liveness, in milliseconds. | 5000 |
+| `SENTINEL_STORE_CHECK_INTERVAL_MS` | How often the store watchdog checks Postgres, in milliseconds. The maximum is 86400000. | 5000 |
+| `SENTINEL_STORE_OUTAGE_EXIT_MS` | How long the store may stay unavailable before periphery exits for a restart. The maximum is 86400000. | 30000 |
 | `SENTINEL_DASHBOARD_DIR` | A directory of built dashboard files that periphery serves. | unset |
 
 `SENTINEL_OBSERVATION_NANOS` pins the Observation Time for hermetic tests. Do not set it in a real run.
@@ -163,14 +165,14 @@ nix run .#migrate -- --database-url "$DATABASE_URL"
 SENTINEL_STORE=postgres nix run .#serve -- --database-url "$DATABASE_URL"
 ```
 
-The repository also holds a NixOS module and a reference Compose stack. These are local acceptance paths. Signed, published release packages do not exist yet.
+The repository also holds a [NixOS module](/sentinel/run-on-nixos) and a reference Compose stack. Signed, published release packages do not exist yet.
 
 ## Troubleshoot
 
 | Symptom | Cause and fix |
 | --- | --- |
 | Periphery exits with status 78. | Read the message. The database schema does not match the build, so run `just migrate`. Or a setting for tokens or sign-in is incomplete. |
-| Periphery logs `lost the Postgres store` and exits. | The database connection closed. Sentinel does not reconnect. Let your supervisor restart it. |
+| Periphery logs `store unavailable, exiting for supervisor restart` and exits with status 1. | The database stayed unavailable for `SENTINEL_STORE_OUTAGE_EXIT_MS` (default 30000). Sentinel does not reconnect in the process. Let your supervisor restart it. |
 | A request answers 503 `reconstructing`. | Periphery is still replaying evidence. Retry after a second. |
 | Events answer 403 `unknown_source_handle`. | The handle is not in the registry. Add it and restart periphery. |
 | Startup fails on the registry file. | Read the single stderr line. It names the file, the key, and the line. |

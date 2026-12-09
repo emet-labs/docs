@@ -19,17 +19,10 @@ For the rules that all SDKs share, see [Probe SDKs](/sentinel/sdk/index).
 The package is not on PyPI. Install it from the public mirror. The mirror carries the generated protobuf modules.
 
 ```sh
-git clone --branch v0.2.0 https://github.com/emet-labs/sentinel-probe-python.git
-cd sentinel-probe-python
-python3 -m venv .venv
-.venv/bin/python -m pip install --editable .
+pip install "git+https://github.com/emet-labs/sentinel-probe-python.git@v0.2.0"
 ```
 
-The generated modules are a `sentinel` namespace package under `gen/`. Put `gen/` on the import path when you run your application:
-
-```sh
-PYTHONPATH=gen .venv/bin/python your_app.py
-```
+The wheel carries the generated `sentinel` namespace package, so no import path change is needed.
 
 ## Set up a Probe
 
@@ -124,6 +117,10 @@ If you use your own OpenTelemetry spans, build the contract attributes with `con
 | `flush_timeout_seconds` | How long `shutdown` waits for the queue. | 10 |
 
 `SequenceAllocator` takes `epoch` and `previous_epoch`. `CompletenessHeartbeat` takes `interval_ms` (0, or 1000 to 59999, default 15000), `now_unix_ns`, and `on_error`.
+
+## Restart
+
+To keep Verdicts across a restart, carry the sealed Sequence Epoch into the next run. See [Restart a Probe](/sentinel/restart-a-probe).
 
 ## Authenticate
 

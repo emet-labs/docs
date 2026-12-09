@@ -77,7 +77,9 @@ With this overlay alone, Sentinel stays on host loopback, so the TLS proxy runs 
 
 ## Operate the stack
 
-- Sentinel does not reconnect to Postgres. If the connection closes, it logs `lost the Postgres store`, exits with status 1, and the stack restarts it.
+- Sentinel does not reconnect to Postgres in the process. While the store is down, `/readyz` answers 503 `store_not_ready`. A watchdog exits the process with status 1 after the store is unavailable for `SENTINEL_STORE_OUTAGE_EXIT_MS` (default 30000). The stack restarts it, and it rebuilds the served Verdicts.
+- After a restart, `/readyz` answers 503 `reconstructing` until the replay of retained evidence ends.
+- For a Linux host without containers, see [Run on NixOS](/sentinel/run-on-nixos).
 - Back up the database before an upgrade. Migrations only move forward.
 - A database at the wrong schema version makes Sentinel exit with status 78.
 - `docker compose -f deploy/compose.yaml down` stops the stack and keeps the Postgres volume.

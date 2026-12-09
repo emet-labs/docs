@@ -1,0 +1,5 @@
+/* The SDK badges in images/sdk use currentColor. An <img> cannot inherit the
+   page colour, so the badges render black. Invert them in dark mode. */
+.dark img[src*="/images/sdk/"] {
+  filter: invert(1);
+}
