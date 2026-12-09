@@ -7,13 +7,13 @@ For the rules that all SDKs share, see [Probe SDKs](/sentinel/sdk/index).
 
 | Item | Value |
 | --- | --- |
-| Maven coordinates | `dev.emet.sentinel:sentinel-probe-sdk-jvm` |
-| Version | 0.2.1 |
+| Maven coordinates | `ai.emetlabs.sentinel:sentinel-probe-sdk-jvm` |
+| Version | The newest release |
 | Runtime | JDK 21 or later |
 | Language | Kotlin. You can call it from Java. |
 | Built on | OpenTelemetry Java SDK 1.47, `protobuf-java` 4.33.4 |
 | Package | [Cloudsmith `probe-sdk-jvm`](https://app.cloudsmith.com/distribution/emetlabs/r/probe-sdk-jvm) |
-| Source | [`emet-labs/sentinel-probe-jvm`](https://github.com/emet-labs/sentinel-probe-jvm), [v0.2.1 release](https://github.com/emet-labs/sentinel-probe-jvm/releases/tag/v0.2.1) |
+| Source | [`emet-labs/sentinel-probe-jvm`](https://github.com/emet-labs/sentinel-probe-jvm), [latest release](https://github.com/emet-labs/sentinel-probe-jvm/releases/latest) |
 
 ## Install
 
@@ -29,15 +29,15 @@ repositories {
 Then add the dependency.
 
 ```kotlin
-implementation("dev.emet.sentinel:sentinel-probe-sdk-jvm:0.2.1")
+implementation("ai.emetlabs.sentinel:sentinel-probe-sdk-jvm:latest.release")
 ```
 
-Package: [Cloudsmith `probe-sdk-jvm`](https://app.cloudsmith.com/distribution/emetlabs/r/probe-sdk-jvm). Source: [`emet-labs/sentinel-probe-jvm`](https://github.com/emet-labs/sentinel-probe-jvm) and its [v0.2.1 release](https://github.com/emet-labs/sentinel-probe-jvm/releases/tag/v0.2.1).
+Package: [Cloudsmith `probe-sdk-jvm`](https://app.cloudsmith.com/distribution/emetlabs/r/probe-sdk-jvm). Source: [`emet-labs/sentinel-probe-jvm`](https://github.com/emet-labs/sentinel-probe-jvm) and its [latest release](https://github.com/emet-labs/sentinel-probe-jvm/releases/latest).
 
-To build the library yourself, clone the tagged mirror and run `./gradlew build`.
+To build the library yourself, clone the mirror and run `./gradlew build`.
 
 ```sh
-git clone --branch v0.2.1 https://github.com/emet-labs/sentinel-probe-jvm.git
+git clone https://github.com/emet-labs/sentinel-probe-jvm.git
 cd sentinel-probe-jvm
 ./gradlew build
 ```

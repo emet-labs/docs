@@ -8,11 +8,11 @@ For the rules that all SDKs share, see [Probe SDKs](/sentinel/sdk/index).
 | Item | Value |
 | --- | --- |
 | Crate | `sentinel-probe-sdk` |
-| Version | 0.2.1 |
+| Version | The newest release |
 | Runtime | Rust 1.96 or later, edition 2021 |
 | Built on | `opentelemetry` and `opentelemetry_sdk` 0.33.1, `ureq` 3.4.2, `tiny_http` |
 | Package | [Cloudsmith `probe-sdk-rust`](https://app.cloudsmith.com/distribution/emetlabs/r/probe-sdk-rust) |
-| Source | [`emet-labs/sentinel-probe-rust`](https://github.com/emet-labs/sentinel-probe-rust), [v0.2.1 release](https://github.com/emet-labs/sentinel-probe-rust/releases/tag/v0.2.1) |
+| Source | [`emet-labs/sentinel-probe-rust`](https://github.com/emet-labs/sentinel-probe-rust), [latest release](https://github.com/emet-labs/sentinel-probe-rust/releases/latest) |
 
 ## Install
 
@@ -23,13 +23,13 @@ Install the crate from the Emet Labs registry. No account or token is needed. Re
 index = "sparse+https://pkg.emetlabs.ai/cargo/"
 ```
 
-Then add the dependency in `Cargo.toml`.
+Then add the crate. `cargo add` takes the newest release and writes the dependency to `Cargo.toml`.
 
-```toml
-sentinel-probe-sdk = { version = "=0.2.1", registry = "emetlabs-probe-sdk-rust" }
+```sh
+cargo add sentinel-probe-sdk --registry emetlabs-probe-sdk-rust
 ```
 
-Package: [Cloudsmith `probe-sdk-rust`](https://app.cloudsmith.com/distribution/emetlabs/r/probe-sdk-rust). Source: [`emet-labs/sentinel-probe-rust`](https://github.com/emet-labs/sentinel-probe-rust) and its [v0.2.1 release](https://github.com/emet-labs/sentinel-probe-rust/releases/tag/v0.2.1).
+Package: [Cloudsmith `probe-sdk-rust`](https://app.cloudsmith.com/distribution/emetlabs/r/probe-sdk-rust). Source: [`emet-labs/sentinel-probe-rust`](https://github.com/emet-labs/sentinel-probe-rust) and its [latest release](https://github.com/emet-labs/sentinel-probe-rust/releases/latest).
 
 Two optional features exist. The `http` feature adds a carrier for `http::HeaderMap`. The `tls` feature enables HTTPS endpoints. Both are off by default.
 
