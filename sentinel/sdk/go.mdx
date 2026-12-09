@@ -8,7 +8,7 @@ For the rules that all SDKs share, see [Probe SDKs](/sentinel/sdk/index).
 | Item | Value |
 | --- | --- |
 | Module | `github.com/emet-labs/sentinel-probe-go` |
-| Version | no tag yet |
+| Version | 0.2.0 |
 | Runtime | Go 1.25 or later |
 | Built on | OpenTelemetry Go SDK 1.45 |
 | Source | `emet-labs/sentinel-probe-go` on GitHub |
@@ -93,6 +93,10 @@ These are the main fields of `emission.Options`.
 `otlp.HeartbeatConfig` takes `Interval` (1 s to 59.999 s, default 15 s), `FilterEpoch`, `Manual`, and `OnError`. Call `DeclareIdle` and `DeclareActive` to set the activity. `Stop` makes the source go silent. `Shutdown` sends a final report.
 
 Pass `PreviousEpoch` in `emission.SequenceOptions` to guarantee a greater epoch after a restart.
+
+## Restart
+
+To keep Verdicts across a restart, carry the sealed Sequence Epoch into the next run. See [Restart a Probe](/sentinel/restart-a-probe).
 
 ## Authenticate
 

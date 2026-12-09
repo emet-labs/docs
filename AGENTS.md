@@ -35,7 +35,13 @@
 
 ## Content boundaries
 
-- Sentinel is pre-launch, but its section is now written. The pages describe how Sentinel works, how to connect a Probe, each Probe SDK, and the HTTP routes. State only what the code does today. Verify every command, flag, route, and name against the Sentinel repository. Say plainly what is not built (detect-only, no per-source credentials, no multi-tenancy, no published release image, SDKs not on public registries). Do not cite ADR numbers or invent roadmap dates.
+- Sentinel is pre-launch. Its section describes how Sentinel works, how to deploy and secure it, how to connect a Probe, each Probe SDK, and the HTTP routes. State only what the code does today. Verify every command, flag, route, and name against the Sentinel repository, `origin/develop`.
+- Sentinel today has bearer-token authentication, OpenID Connect sign-in with roles (`author`, `promoter`, `investigator`, `tenant_admin`), a source registry file, a Compose stack, and a NixOS module. Document these as shipped.
+- Say plainly what is not built: detect-only (no blocking, no Decide route), no TLS in periphery, no multi-tenancy, no per-source credentials, no published release image or signed package, and no Probe SDK on a public package registry. The SDK mirrors on GitHub are the install path. Cloudsmith candidate repositories are private.
+- Features that are only in an open pull request are not shipped. Do not document them as available. At most, add a clearly labelled "Not available yet" note. Re-check `gh pr list --repo emet-labs/sentinel --state merged --base develop` before each update.
+- The Probe SDK install and first-Event code lives in one place, `snippets/sdk-install.mdx`. The SDK cards live in `snippets/sdk-cards.mdx`. Change them there. The home page, the Sentinel overview, the quickstart, Connect a Probe, and the SDK index include them. Put every install command and URL in a fenced code block.
+- The SDK badges in `images/sdk/` use `currentColor`. `style.css` inverts them in dark mode.
+- Do not cite ADR numbers or invent roadmap dates.
 - trace-grab is not framed as a commercial product. Its docs should read as an invitation to
   donate trace data to Emet Labs' research, sanitized and auditable before you send anything —
   not as a sales pitch or a general-purpose tool.

@@ -91,6 +91,10 @@ Other constructors take these values:
 - `CompletenessHeartbeat(sequence, send, filterEpoch, nowUnixNanos, intervalMillis, scheduler, onError)`. `intervalMillis` is 0, or 1000 to 59999. The default is 15000.
 - `OtlpLogReceiver(bindHost, bindPort)`. The default host is `127.0.0.1` and the default port is 0, a free port. For a container, use `OtlpLogReceiver("0.0.0.0", 4318)`.
 
+## Restart
+
+To keep Verdicts across a restart, carry the sealed Sequence Epoch into the next run. See [Restart a Probe](/sentinel/restart-a-probe).
+
 ## Authenticate
 
 If Sentinel requires [API tokens](/sentinel/api-tokens), give the Probe its token. Read it from a secret store or an environment variable.

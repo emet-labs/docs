@@ -13,7 +13,7 @@ This page lists the HTTP routes that periphery serves today. The data comes from
 | Authentication | `Authorization: Bearer <token>` or a signed-in session on every `/v1` route, when [API tokens](/sentinel/api-tokens) or [sign-in](/sentinel/sign-in) are configured. Without either, none, and periphery listens on loopback only. |
 | Content type | JSON, except `POST /v1/traces` and `POST /v1/logs`. They take OTLP protobuf. |
 | Error body | `{ "kind": "<machine kind>", "message": "<text>" }`. |
-| Lists | A list returns the first page only. A `note` field says so. Cursor pagination is not built yet. |
+| Lists | `GET /v1/verdicts` and `GET /v1/traces` return one page and a `next_cursor`. Pass `next_cursor` as `cursor` to read the next page. The walk ends when `next_cursor` is null. A `note` field explains how to read the page. |
 | Large integers | Periphery sends 64-bit integers as bare JSON numbers. Parse them with a reader that keeps full precision. |
 | Observation time | Sentinel assigns every instant that it records. A body that names `observed_at` answers 400 `observation_time_is_sentinel_assigned`. |
 
@@ -184,11 +184,11 @@ Periphery classifies liveness at its own edge clock under the Liveness Floors.
 
 ### `GET /v1/traces?data_class=tenant|corpus`
 
-The query parameter `data_class` is required. It has no default.
+The query parameter `data_class` is required. It has no default. Optional query: `monitored_application_id` with `source_id`, `sequence_epoch`, and `cursor`.
 
-Response: `data_class`, `read_coverage` (`complete` or `partial`), `items`, and `note`. Each item has a `derived_key`, a `coverage` (`closed` or `partial`), `events`, and `unresolved_predecessors`. Each Event has `id`, `source`, `kind`, `causal_predecessors`, `acknowledged_filter_epoch`, `source_tier`, and `occurrence`.
+Response: `data_class`, `read_coverage` (`complete` or `partial`), `items`, `next_cursor`, and `note`. Only a first page with a null `next_cursor` is `complete`. A page that you fetch with a cursor is always `partial`. Each item has a `derived_key`, a `coverage` (`closed` or `partial`), `events`, and `unresolved_predecessors`. Each Event has `id`, `source`, `kind`, `causal_predecessors`, `acknowledged_filter_epoch`, `source_tier`, and `occurrence`.
 
-Errors: 400 `data_class_required` and 400 `data_class_unrecognized`.
+Errors: 400 `data_class_required` and 400 `data_class_unrecognized`. 400 `cursor_unreadable` and 400 `cursor_scope_mismatch` for a bad cursor. 404 for an unknown source or sequence epoch. 409 `retention_exceeded` when a reap ran since the first page.
 
 ## Event Filters
 
@@ -322,7 +322,7 @@ Percent-encode `{id}`. A Verdict id has the form `{specification}:{version}:{bin
 
 ### `GET /v1/verdicts`
 
-Optional query: `specification_id`. Response: `items` and `note` (first page only). Each item has `id`, `binding`, `specification_id`, `outcome`, `authority`, `revision`, `recorded_at`, and `superseded`.
+Optional query: `specification_id` and `cursor`. A page holds at most 500 items. A page can hold fewer items, or none, while `next_cursor` is not null. Response: `items`, `next_cursor`, and `note`. Each item has `id`, `binding`, `specification_id`, `outcome`, `authority`, `revision`, `recorded_at`, and `superseded`.
 
 The response also has `not_evaluable` and `not_evaluable_note`. `not_evaluable` lists published Specifications for which Sentinel cannot form an Evidence Window. They are not Verdicts. Each is `Inconclusive` and never a pass. Each entry has `specification_id`, `specification_version`, `outcome`, `observable_state`, `reason`, `sources`, `filter_epoch`, and `since`.
 
@@ -384,11 +384,11 @@ These routes serve the [Quickstart](/sentinel/quickstart). They work with the in
 
 | Status | Kinds |
 | --- | --- |
-| 400 | `observation_time_is_sentinel_assigned`, `invalid_limit`, `blank_note`, `blank_identity`, `invalid_schema_version`, `invalid_decision`, `unknown_corpus`, `retained_corpus_refused`, `invalid_artifact_id`, `invalid_artifact_kind`, `invalid_artifact_text`, the proposal refusals above, `otlp_decode`, `otlp_gzip`, `capture_decode`, `capture_adapt`, `data_class_required`, `data_class_unrecognized`, `invalid_epoch`, `missing_specification_version` |
+| 400 | `observation_time_is_sentinel_assigned`, `invalid_limit`, `blank_note`, `blank_identity`, `invalid_schema_version`, `invalid_decision`, `unknown_corpus`, `retained_corpus_refused`, `invalid_artifact_id`, `invalid_artifact_kind`, `invalid_artifact_text`, the proposal refusals above, `otlp_decode`, `otlp_gzip`, `cursor_unreadable`, `cursor_scope_mismatch`, `capture_decode`, `capture_adapt`, `data_class_required`, `data_class_unrecognized`, `invalid_epoch`, `missing_specification_version` |
 | 401 | `missing_source_handle`, `missing_bearer_token`, `invalid_bearer_token`, `sign_in_required`, `session_ended` |
 | 403 | `unknown_source_handle`, `forbidden`, `origin_mismatch` |
 | 404 | `sign_in_not_configured`, `session_not_found`, `not_found`, `unknown_specification`, `candidate_not_found` |
-| 409 | `not_a_user_session`, `already_reviewed`, `not_offered_for_promotion`, `changed_during_review`, `promotion_blocked`, `does_not_require_new_evidence`, `selector_near_miss`, `candidate_unverifiable`, `missing_completeness`, `publish_failed`, `missing_publication_instant`, `filter_validation`, `non_monotonic_refused`, `published_filter_epoch_exists`, `verdict_authority_regressed`, `verdict_outcome_changed_same_epoch`, `verdict_epoch_not_monotone`, `candidate_review_requires_published_filter`, `candidate_publish_requires_reviewed_status`, `candidate_filter_identity_missing`, `candidate_filter_union_incomplete`, `source_evidence_non_monotonic`, and the evaluation kinds above |
+| 409 | `retention_exceeded`, `not_a_user_session`, `already_reviewed`, `not_offered_for_promotion`, `changed_during_review`, `promotion_blocked`, `does_not_require_new_evidence`, `selector_near_miss`, `candidate_unverifiable`, `missing_completeness`, `publish_failed`, `missing_publication_instant`, `filter_validation`, `non_monotonic_refused`, `published_filter_epoch_exists`, `verdict_authority_regressed`, `verdict_outcome_changed_same_epoch`, `verdict_epoch_not_monotone`, `candidate_review_requires_published_filter`, `candidate_publish_requires_reviewed_status`, `candidate_filter_identity_missing`, `candidate_filter_union_incomplete`, `source_evidence_non_monotonic`, and the evaluation kinds above |
 | 415 | `unsupported_media_type`, `unsupported_encoding` |
 | 500 | `corrupt`, `store`, `candidate_mapping`, `corpus_load`, `walkthrough_fixture_invalid`, `invalid_evaluation_mode`, `invalid_readiness`, `missing_observation_nanos`, `observation_nanos_overflow`, `unmapped_verdict_value`, `unmapped_envelope_value` |
 | 503 | `store_unavailable`, `reconstructing`, `reconstruction_failed`, `store_not_ready` |

@@ -20,11 +20,16 @@ The package is not on npm. Build it from the public mirror. The mirror carries t
 ```sh
 git clone https://github.com/emet-labs/sentinel-probe-ts.git
 cd sentinel-probe-ts
-bun install
+bun install --frozen-lockfile
 bun run build
+npm pack
 ```
 
-Then add the built package to your project. The mirror README describes the layout.
+Then install the tarball in your project.
+
+```sh
+npm install /path/to/sentinel-probe-ts/sentinel-probe-sdk-0.2.0.tgz
+```
 
 ## Set up a Probe
 
@@ -64,7 +69,7 @@ These are the options of `createSentinelProbe`.
 | --- | --- | --- |
 | `sentinelBaseUrl` | The periphery base URL. When you omit it, nothing is sent, allocated, or declared. | none |
 | `bearerToken` | The [API token](/sentinel/api-tokens) of this Probe. | none |
-| `epochStateFile` | A file that keeps the sealed Sequence Epoch across restarts. | none |
+| `epochStateFile` | A file that keeps the sealed Sequence Epoch across restarts. On `main`, not in the `v0.2.0` package. See [Restart a Probe](/sentinel/restart-a-probe). | none |
 | `sourceHandle` | The value of `x-sentinel-source-handle`. Required. | none |
 | `schemaVersion` | The value of `sentinel.schema.version`. Required. | none |
 | `tracerName` | The OpenTelemetry tracer name. | the handle |

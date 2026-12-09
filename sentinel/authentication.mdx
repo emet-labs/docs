@@ -1,0 +1,49 @@
+---
+title: "Authentication and roles"
+description: "How Sentinel identifies Probes, scripts, and people, and what each role may do."
+---
+
+Sentinel has two ways to identify a caller. Bearer tokens identify Probes and scripts. OpenID Connect (OIDC) sign-in identifies people. You can use both at the same time.
+
+## Choose a method
+
+| Caller | Method | Guide |
+| --- | --- | --- |
+| A Probe that sends evidence | A bearer token | [Require API tokens](/sentinel/api-tokens) |
+| A script or service that reads Verdicts | A bearer token with roles | [Require API tokens](/sentinel/api-tokens) |
+| A person in the dashboard | OIDC sign-in | [Set up sign-in](/sentinel/sign-in) |
+
+With neither method configured, periphery serves a loopback address without authentication. It refuses to start on any other address.
+
+## What every installation does
+
+- Every `/v1` route needs a token or a session when you configure either method.
+- `/healthz`, `/readyz`, the routes under `/auth/`, and the static files of the dashboard stay open.
+- A token file holds the SHA-256 digest of each token, never the token.
+- Periphery reads the token file and the role assignments file once at startup. Restart it to apply a change.
+- Periphery serves plain HTTP. Put a TLS proxy in front of it.
+
+## Roles
+
+A role limits what a client or a person may do. Roles add up. A role covers the whole installation. You cannot limit it to one team or application.
+
+| Role | May |
+| --- | --- |
+| `investigator` | Read Verdicts, witness Events, Traces, Sources, Patterns, Candidates, Event Filters, the evaluation queue, and the walkthrough. |
+| `author` | Read Patterns, Candidates, and Event Filters. Propose a Candidate. |
+| `promoter` | Everything that `author` may do. Review and warm a Candidate, manage Event Filters, request evaluations, read the evaluation queue, and run the walkthrough. |
+| `tenant_admin` | Read Sources, the access policy, and the access audit. It grants nothing else. |
+| `probe` | Send evidence. A token client without `roles` is a Probe. |
+
+A signed-in person gets roles from their groups. A person with no role assignment is refused every action.
+
+## Read the access policy and audit
+
+`GET /v1/access/policy` and `GET /v1/access/audit` need `tenant_admin`. Use them to read the access policy and the audit of access decisions. See [API reference](/sentinel/reference/api).
+
+## Not available yet
+
+- TLS in periphery. Use a TLS proxy.
+- Security headers and a Host allowlist.
+- A dotted claim path for group import. The groups claim must sit at the top level of the ID token.
+- A token limited to one source handle.

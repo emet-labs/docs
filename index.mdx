@@ -1,11 +1,26 @@
 ---
 title: "Emet Labs documentation"
-description: "Documentation for Sentinel and trace-grab."
+description: "Documentation for Sentinel and trace-grab. Set up a Probe SDK to send Events to Sentinel."
 ---
+
+import SdkCards from "/snippets/sdk-cards.mdx";
+import SdkInstall from "/snippets/sdk-install.mdx";
 
 Emet Labs builds tools that make the behavior of AI agents verifiable. This site documents two tools.
 
 Sentinel is our verification platform. trace-grab is the tool we use to collect trace data for that work. trace-grab never shows us sensitive data.
+
+## Set up a Probe
+
+A Probe is the part of Sentinel that runs inside your application. It sends Events to Sentinel. Choose your language.
+
+<SdkCards />
+
+<SdkInstall />
+
+For the rules that every SDK shares, see [Probe SDKs](/sentinel/sdk/index). To register your application as a source, see [Connect a Probe](/sentinel/connect-a-probe).
+
+## Our tools
 
 <CardGroup cols={2}>
   <Card title="Sentinel" icon="shield-check" href="/sentinel">

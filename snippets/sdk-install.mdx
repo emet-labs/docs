@@ -1,0 +1,350 @@
+<Note>
+No Probe SDK is on a public package registry yet. Each SDK has a public source mirror on GitHub under the MPL-2.0 licence. The commands below use the mirror. Replace `http://127.0.0.1:8080` with the address of your periphery and `shop-payment` with a source handle in your [source registry](/sentinel/connect-a-probe#register-a-source).
+</Note>
+
+<Tabs>
+  <Tab title="TypeScript">
+    Needs Node.js 24.12 or later. The mirror has no release tag, so you build from `main`. Bun builds the package. `npm pack` makes a tarball that any Node project installs.
+
+    ```sh
+    git clone https://github.com/emet-labs/sentinel-probe-ts.git
+    cd sentinel-probe-ts
+    bun install --frozen-lockfile
+    bun run build
+    npm pack
+    ```
+
+    In your project, install the tarball.
+
+    ```sh
+    npm install /path/to/sentinel-probe-ts/sentinel-probe-sdk-0.2.0.tgz
+    ```
+
+    Send your first Event.
+
+    ```ts
+    import { createSentinelProbe } from "@sentinel/probe-sdk";
+
+    const probe = await createSentinelProbe({
+      sentinelBaseUrl: "http://127.0.0.1:8080",
+      sourceHandle: "shop-payment",
+      schemaVersion: "shop-v1",
+      receiver: true,
+    });
+
+    const requested = probe.startEvent("payment.charge.requested");
+    requested.span.end();
+
+    await probe.shutdown();
+    ```
+
+    Full reference: [TypeScript SDK](/sentinel/sdk/typescript).
+  </Tab>
+  <Tab title="Go">
+    Needs Go 1.25 or later. The module path is the mirror URL, so `go get` works without a registry.
+
+    ```sh
+    go get github.com/emet-labs/sentinel-probe-go@v0.2.0
+    ```
+
+    Send your first Event.
+
+    ```go
+    allocator, err := emission.NewSequenceAllocator(emission.SequenceOptions{})
+    if err != nil {
+    	return err
+    }
+
+    tracer := emission.NewProbeTracer(emission.Options{
+    	TracerName:   "shop-payment",
+    	Endpoint:     "http://127.0.0.1:8080",
+    	SourceHandle: "shop-payment",
+    	Sequence:     allocator,
+    	HostStamp: &emission.HostStamperOptions{
+    		SourceHandle:  "shop-payment",
+    		SchemaVersion: "shop-v1",
+    	},
+    })
+
+    heartbeat, err := otlp.NewCompletenessHeartbeat(otlp.HeartbeatConfig{
+    	Source:       allocator,
+    	Endpoint:     "http://127.0.0.1:8080",
+    	SourceHandle: "shop-payment",
+    })
+    if err != nil {
+    	return err
+    }
+    go heartbeat.Run(ctx)
+
+    _, span := tracer.Tracer.Start(ctx, "payment.charge.requested")
+    span.End()
+
+    _ = tracer.Shutdown(ctx)
+    heartbeat.Shutdown(ctx)
+    ```
+
+    Full reference: [Go SDK](/sentinel/sdk/go).
+  </Tab>
+  <Tab title="Python">
+    Needs Python 3.9 or later. `pip` installs the tagged release straight from the mirror.
+
+    ```sh
+    pip install "git+https://github.com/emet-labs/sentinel-probe-python.git@v0.2.0"
+    ```
+
+    Send your first Event.
+
+    ```python
+    import time
+    import uuid
+
+    from sentinel_probe_sdk import (
+        CompletenessHeartbeat,
+        ExportOptions,
+        FilterStore,
+        Options,
+        SequenceAllocator,
+        new_probe_tracer,
+    )
+
+    filters = FilterStore()
+    sequence = SequenceAllocator()
+    tracer = new_probe_tracer(
+        Options(
+            tracer_name="shop-payment",
+            service_name="shop-payment",
+            endpoint="http://127.0.0.1:8080",
+            source_handle="shop-payment",
+            sequence=sequence,
+            export=ExportOptions(filter_store=filters),
+        )
+    )
+
+    heartbeat = CompletenessHeartbeat(
+        sequence,
+        send=tracer.otlp.export_completeness,
+        filter_epoch=filters.epoch,
+    )
+    heartbeat.start()
+
+    tracer.emit(
+        "payment.charge.requested",
+        event_id=str(uuid.uuid4()),
+        schema_version="shop-v1",
+        acknowledged_filter_epoch=filters.epoch() or 0,
+        start_time_unix_nano=time.time_ns(),
+    )
+
+    tracer.provider.force_flush()
+    heartbeat.shutdown()
+    tracer.provider.shutdown()
+    ```
+
+    Full reference: [Python SDK](/sentinel/sdk/python).
+  </Tab>
+  <Tab title="JVM (Kotlin)">
+    Needs JDK 21 or later. Build the library from the tagged mirror and publish it to your local Maven repository.
+
+    ```sh
+    git clone --branch v0.2.0 https://github.com/emet-labs/sentinel-probe-jvm.git
+    cd sentinel-probe-jvm
+    ./gradlew publishToMavenLocal
+    ```
+
+    In your Gradle build, add `mavenLocal()` to the repositories. Then add the dependency.
+
+    ```kotlin
+    implementation("dev.emet.sentinel:sentinel-probe-sdk-jvm:0.2.0")
+    ```
+
+    Send your first Event.
+
+    ```kotlin
+    val exporter = OtlpHttpExporter("http://127.0.0.1:8080", "shop-payment")
+    val sequence = SequenceAllocator()
+    val filters = FilterStore.newFilterStore()
+
+    val processor = OtlpExportingSpanProcessor(
+        exporter,
+        sequence,
+        ExportOptions(filter = { filters.get() }),
+    )
+    val provider = SdkTracerProvider.builder().addSpanProcessor(processor).build()
+
+    val heartbeat = CompletenessHeartbeat(
+        sequence,
+        send = exporter::exportCompleteness,
+        filterEpoch = filters::epoch,
+    )
+    heartbeat.start()
+
+    val span = provider.get("shop-payment").spanBuilder("payment.charge.requested")
+        .setAttribute("sentinel.event.id", UUID.randomUUID().toString())
+        .setAttribute("sentinel.schema.version", "shop-v1")
+        .setAttribute("sentinel.acknowledged_filter_epoch", filters.epoch() ?: 0L)
+        .setAttribute("sentinel.claimed_sensitivity", "SENSITIVITY_INTERNAL")
+        .startSpan()
+    span.end()
+
+    provider.shutdown()
+    heartbeat.shutdown()
+    ```
+
+    Full reference: [JVM SDK](/sentinel/sdk/jvm).
+  </Tab>
+  <Tab title=".NET">
+    Needs the .NET 10 SDK. Clone the tagged mirror, then reference the project from your application.
+
+    ```sh
+    git clone --branch v0.2.0 https://github.com/emet-labs/sentinel-probe-dotnet.git
+    dotnet add reference sentinel-probe-dotnet/src/Sentinel.Probe.Sdk/Sentinel.Probe.Sdk.csproj
+    ```
+
+    Send your first Event.
+
+    ```csharp
+    var exporter = new OtlpExporter("http://127.0.0.1:8080");
+    var sequence = new SequenceAllocator();
+    var filters = new FilterStore();
+
+    var processor = new OtlpExportingSpanProcessor(new OtlpExportingSpanProcessorOptions
+    {
+        SourceHandle = "shop-payment",
+        Sequence = sequence,
+        Exporter = exporter,
+        SchemaVersion = "shop-v1",
+        Filters = filters,
+    });
+
+    using var provider = Sdk.CreateTracerProviderBuilder()
+        .AddSource("shop-payment")
+        .AddProcessor(new SequenceStampingProcessor(sequence))
+        .AddProcessor(processor)
+        .Build();
+
+    using var heartbeat = new CompletenessHeartbeat(
+        sequence,
+        (signal, ct) => exporter.ExportCompletenessAsync("shop-payment", signal, ct),
+        filterEpoch: filters.Epoch);
+    heartbeat.Start();
+
+    var source = new ActivitySource("shop-payment");
+    using var activity = ProbeActivities.StartEvent(source, "payment.charge.requested");
+    activity?.Stop();
+    ```
+
+    Full reference: [.NET SDK](/sentinel/sdk/dotnet).
+  </Tab>
+  <Tab title="Elixir">
+    Needs Elixir 1.16 or later on Erlang/OTP 28. Add the tagged mirror as a Git dependency in `mix.exs`.
+
+    ```elixir
+    def deps do
+      [
+        {:sentinel_probe_sdk,
+         git: "https://github.com/emet-labs/sentinel-probe-elixir.git",
+         tag: "v0.2.0"}
+      ]
+    end
+    ```
+
+    Send your first Event. Register the processor configuration with your OpenTelemetry provider first.
+
+    ```elixir
+    alias Sentinel.Probe.SDK.Emission.Sequence
+    alias Sentinel.Probe.SDK.Otlp.Heartbeat
+    require OpenTelemetry.Tracer, as: Tracer
+
+    sentinel_url = "http://127.0.0.1:8080"
+    handle = "shop-payment"
+
+    {:ok, sequence} = Sequence.start_link()
+
+    # Register {Sentinel.Probe.SDK.Emission.Processor, processor_config}
+    # in the processor list of your TracerProvider.
+    processor_config = %{
+      otlp: %{endpoint: sentinel_url, source_handle: handle},
+      allocator: sequence,
+      schema_version: "shop-v1"
+    }
+
+    {:ok, heartbeat} =
+      Heartbeat.start_link(
+        sequence: sequence,
+        otlp: %{endpoint: sentinel_url, source_handle: handle}
+      )
+
+    Tracer.with_span "payment.charge.requested", %{
+      attributes: %{"sentinel.event.id" => UUID.uuid4()}
+    } do
+      :ok
+    end
+
+    Heartbeat.shutdown(heartbeat)
+    ```
+
+    Full reference: [Elixir SDK](/sentinel/sdk/elixir).
+  </Tab>
+  <Tab title="Rust">
+    Needs Rust 1.96 or later. Add the tagged mirror as a Git dependency.
+
+    ```sh
+    cargo add sentinel-probe-sdk --git https://github.com/emet-labs/sentinel-probe-rust --tag v0.2.0
+    ```
+
+    Send your first Event. The span name is the Event kind.
+
+    ```rust
+    use std::sync::Arc;
+    use std::time::Duration;
+
+    use opentelemetry::trace::{Span as _, Tracer as _, TracerProvider as _};
+    use opentelemetry_sdk::trace::SdkTracerProvider;
+    use sentinel_probe_sdk::{
+        CompletenessHeartbeat, DeclarationSource, FilterStore, HeartbeatConfig, HostStamp,
+        HttpTransport, ProbeSpanProcessor, SequenceAllocator, SequenceOptions,
+    };
+
+    let sentinel = "http://127.0.0.1:8080";
+    let handle = "shop-payment";
+
+    let filters = Arc::new(FilterStore::persisted("/var/lib/shop/probe-filter.pb"));
+    let sequence = Arc::new(SequenceAllocator::new(SequenceOptions::default())?);
+
+    let processor = ProbeSpanProcessor::builder(sentinel, handle)
+        .sequence(Arc::clone(&sequence))
+        .filter_store(Arc::clone(&filters))
+        .host_stamp(HostStamp {
+            source_handle: handle.to_owned(),
+            schema_version: "shop-v1".to_owned(),
+            claimed_sensitivity: "SENSITIVITY_INTERNAL".to_owned(),
+        })
+        .build()?;
+    let exporter = Arc::clone(processor.exporter());
+    let provider = SdkTracerProvider::builder().with_span_processor(processor).build();
+    let tracer = provider.tracer("shop-payment");
+
+    let source: Arc<dyn DeclarationSource> = Arc::clone(&sequence) as Arc<dyn DeclarationSource>;
+    let heartbeat_filters = Arc::clone(&filters);
+    let heartbeat = CompletenessHeartbeat::start(HeartbeatConfig {
+        source: Some(source),
+        transport: Some(Arc::new(HttpTransport::new(sentinel, Duration::from_secs(5))?)),
+        source_handle: handle.to_owned(),
+        filter_epoch: Some(Arc::new(move || heartbeat_filters.epoch())),
+        ..HeartbeatConfig::default()
+    })?;
+
+    let mut span = tracer.start("payment.charge.requested");
+    span.end();
+
+    let _ = exporter.flush(Duration::from_secs(5));
+    let _ = heartbeat.shutdown();
+    ```
+
+    Full reference: [Rust SDK](/sentinel/sdk/rust).
+  </Tab>
+</Tabs>
+
+If your Sentinel requires [API tokens](/sentinel/api-tokens), give each Probe its token. Every SDK page has an **Authenticate** section. To keep Verdicts across a restart, see [Restart a Probe](/sentinel/restart-a-probe).
+
+Sentinel can also build candidate packages for private Cloudsmith repositories. These repositories need an entitlement token from Emet Labs. They are not a public registry.

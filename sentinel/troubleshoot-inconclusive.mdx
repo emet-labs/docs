@@ -1,0 +1,74 @@
+---
+title: "Troubleshoot an Inconclusive Verdict"
+description: "Read the reason on an Inconclusive Verdict and fix what is missing. Each evidence gate code and each named cause has a meaning and an action."
+---
+
+This guide shows how to find out why a Verdict is `Inconclusive` and how to fix it. An `Inconclusive` Verdict is not a failure. It means that Sentinel cannot yet prove an outcome from the evidence that it holds.
+
+## Find the reason
+
+1. Open the Verdict on the **Verdicts** page. You can also call `GET /v1/verdicts/{id}`.
+2. Read the Assurance Envelope. Find the inconclusive reason and the **Uncertainty** text.
+3. Read the sources table. A row with `not-recorded` means that Sentinel recorded nothing for that source.
+4. Match the text to a section below.
+
+If a Specification has no Verdict at all, it can be not evaluable. See [Not evaluable Specifications](#not-evaluable-specifications).
+
+## The four reasons
+
+| Reason | Meaning |
+| --- | --- |
+| `PrefixUncertainty` | The observed evidence is still open. Evidence that would decide the Verdict can arrive. |
+| `ObservationalUncertainty` | The evidence orders the relevant Events only in part. |
+| `EpistemicUncertainty` | A fact that the conclusion needs could not be extracted or was refused. |
+| `AnchorSilence` | An anchor-tier source is complete, healthy, and silent. The Specification needs a presence, and silence cannot confirm a presence. |
+
+## Evidence gate codes
+
+The evidence gate closes when a required source cannot yet support a conclusion. The Uncertainty text starts with the code.
+
+| Code | Text | What to do |
+| --- | --- | --- |
+| G1 | A required source supplied no Event. | Check that the Probe of that source runs and sends Events. Check its handle in the [source registry](/sentinel/connect-a-probe#register-a-source). |
+| G1b | A required source delivered Events but declared no evidence. | Start the completeness heartbeat of that source. The default interval is 15 seconds. |
+| G2 | A required source's delivery sequence has a gap. | An Event was lost or is still in flight. Check the export errors in the Probe. A dropped Event leaves a gap. |
+| G3 | A required source is unhealthy. | The source sent an Event above a close that it declared, or its delivery contradicts its own declaration. Look for a restart that reused an epoch. See [Restart a Probe](/sentinel/restart-a-probe). |
+| G4 | An Event was delivered but never became causally ready. | A causal parent is missing. Pass the parent Event id between services. See [Connect a Probe](/sentinel/connect-a-probe). |
+| G5 | The Core has not received every Event up to a required source's boundary. | Sentinel has not yet received every Event that the source declared. Wait for the Probe to retry. Then check again. |
+
+<Note>
+G4 closes the gate for the whole evaluation today. A change that limits G4 to the affected Binding is not released yet.
+</Note>
+
+## Other named causes
+
+These causes carry no gate code.
+
+| Text in the envelope | Meaning | What to do |
+| --- | --- | --- |
+| A required source's Watermark is behind the last sequence it declared emitted. | The epoch of a source is still open. An Event can still arrive. | Wait. Check that `complete_through` reaches `last_emitted` on the **Sources** page. |
+| A required source is silent past its liveness floor, last heard before the trigger. | The source stopped reporting. | Restart the Probe or declare the source idle. The floors are `SENTINEL_LIVENESS_ACTIVE_MAX_SILENCE_MS` and `SENTINEL_LIVENESS_IDLE_MAX_SILENCE_MS`. |
+| No anchor-tier Event witnesses the absent requirement. | Silence from a source below anchor tier is not evidence of absence. | Register the source that can prove the absence at anchor tier, if it truly cannot be suppressed by the Monitored Application. |
+| The requirement is witnessed only at contributing tier. | A `Satisfy` needs an anchor-tier witness. | The same as above. Check the Source Tier of the requirement source. |
+| A source required at anchor tier is placed below anchor tier. | The anchor-tier silence of another source says nothing about the absent requirement. | Fix the tier in the registry. A tier change takes effect at the next epoch. |
+| A terminal cold-path refusal: the asked window is not holdable. | The evidence that the guard needs is gone or was never retained. | Check retention. Send the evidence again if you can. |
+| A cold-path guard concluded Fails. | The hot `Satisfy` is withheld. | Read the guard in the Candidate. Sentinel does not compose this into an outcome yet. |
+| Activation barrier is not cleared for a source. | The Specification is still warming. The source has not reached the barrier. | Wait until the source passes it. After a Probe crash, restamp with `POST /v1/filters/rearm-activation`. |
+
+## Not evaluable Specifications
+
+A published Specification can have no Evidence Window. `GET /v1/verdicts` lists it under `not_evaluable`. It is `Inconclusive` and never a pass.
+
+| Reason | What to do |
+| --- | --- |
+| `missing_source_evidence` | A required source has sent nothing. Start its Probe. |
+| `missing_last_emitted` | A required source has not declared how much it emitted. Start its heartbeat. |
+| `no_required_sources` | The Specification declares no required source. Fix the Specification. |
+| `incomplete_evidence_coverage` | Retained evidence of the window is incomplete. Check retention and the source gaps. |
+| `corpus_data_class` | The window holds a Corpus-class Event. Corpus Events never produce Verdicts. |
+| `no_reviewed_monitor` | Nothing in this build can evaluate the published identity. Promote a reviewed Candidate first. |
+
+## Related
+
+- [How Sentinel works](/sentinel/how-it-works) explains Evidence Coverage and Watermarks.
+- [API reference](/sentinel/reference/api) lists the error kinds.

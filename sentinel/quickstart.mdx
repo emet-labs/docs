@@ -3,6 +3,9 @@ title: "Quickstart"
 description: "Run Sentinel on your machine and read your first Verdicts, from recorded evidence and from a live demo."
 ---
 
+import SdkCards from "/snippets/sdk-cards.mdx";
+import SdkInstall from "/snippets/sdk-install.mdx";
+
 In this tutorial, you run Sentinel on your machine. You read Verdicts from recorded evidence. Then you run a live demo and watch a Verdict change as evidence arrives.
 
 The tutorial does not connect your own application. To do that, see [Connect a Probe](/sentinel/connect-a-probe).
@@ -111,6 +114,14 @@ The last beat shows the main rule of Sentinel. The approval process dies before 
 Press Ctrl-C in the terminal. The demo stops every process and removes its database. A rerun starts with a new database.
 
 `just` prints `error: interrupted by SIGINT`. This message is expected.
+
+## Set up a Probe for your own application
+
+The tutorial used sample evidence. To send Events from your own application, install a Probe SDK. Choose your language.
+
+<SdkCards />
+
+<SdkInstall />
 
 ## Next steps
 

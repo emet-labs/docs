@@ -93,6 +93,10 @@ On shutdown, dispose the provider first. Then call `await processor.ShutdownAsyn
 
 `OtlpLogReceiver.Start()` binds to loopback on a free port. `OtlpLogReceiver.Start("0.0.0.0", 9300)` binds for a container.
 
+## Restart
+
+To keep Verdicts across a restart, carry the sealed Sequence Epoch into the next run. See [Restart a Probe](/sentinel/restart-a-probe).
+
 ## Authenticate
 
 If Sentinel requires [API tokens](/sentinel/api-tokens), give the Probe its token. Read it from a secret store or an environment variable.

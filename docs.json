@@ -38,6 +38,8 @@
             "group": "Secure and deploy",
             "pages": [
               "sentinel/run-with-compose",
+              "sentinel/run-on-nixos",
+              "sentinel/authentication",
               "sentinel/api-tokens",
               "sentinel/sign-in"
             ]
@@ -46,7 +48,10 @@
             "group": "Connect your system",
             "pages": [
               "sentinel/connect-a-probe",
-              "sentinel/write-a-specification"
+              "sentinel/restart-a-probe",
+              "sentinel/write-a-specification",
+              "sentinel/troubleshoot-inconclusive",
+              "sentinel/export-verdicts"
             ]
           },
           {
@@ -127,7 +132,12 @@
         "label": "trace-grab GitHub",
         "href": "https://github.com/emet-labs/trace-grab"
       }
-    ]
+    ],
+    "primary": {
+      "type": "button",
+      "label": "Set up a Probe",
+      "href": "/sentinel/sdk/index"
+    }
   },
   "contextual": {
     "options": [
